@@ -1,0 +1,2810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Official Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@zxing/library@0.20.0/dist/umd/zxing.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            font-family: Arial, sans-serif;
+            color-scheme: dark;
+            color: var(--text);
+            --text: #d1f7d1;
+            --text-soft: #b8d9c0;
+            --bg-dark: #020602;
+            --surface: #02140c;
+            --card-bg: rgba(4, 18, 12, 0.92);
+            --panel-bg: #04140d;
+            --accent: #1E563A;
+            --accent-hover: #0b2f18;
+            --accent-soft: rgba(30, 86, 58, 0.92);
+            --accent-border: rgba(45, 118, 74, 0.24);
+            --input-border: rgba(255,255,255,0.12);
+            --input-bg: rgba(255,255,255,0.05);
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            position: relative;
+            background-color: #020602;
+            background-image:
+                linear-gradient(rgba(4, 18, 12, 0.82), rgba(2, 6, 2, 0.92)),
+                url('cdm-background.jpg.webp');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            color: #d1f7d1;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .view-section { display: none; min-height: 100vh; }
+        .active-view { display: flex; flex-direction: column; }
+        .page-content { display: none; }
+        .active-page { display: block; animation: fadeIn 0.35s ease; }
+        .glass-card {
+            position: relative;
+            z-index: 1;
+            background: var(--card-bg);
+            backdrop-filter: blur(18px);
+            border-radius: 2.25rem;
+            border: 1px solid var(--accent-border);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+            color: #e4f9da;
+        }
+
+        input,
+        textarea,
+        select,
+        button,
+        .sidebar-btn {
+            font-family: Arial, sans-serif;
+        }
+
+        input,
+        textarea {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.12);
+            color: #e4f9da;
+        }
+
+        input::placeholder,
+        textarea::placeholder {
+            color: rgba(212, 247, 209, 0.6);
+        }
+
+        .sidebar-btn {
+            transition: all 0.2s;
+            border-radius: 1rem;
+            margin-bottom: 0.6rem;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 1rem;
+            width: 100%;
+            text-align: left;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.08);
+            color: #d1f7d1;
+        }
+
+        .sidebar-btn:hover {
+            background: rgba(50, 138, 79, 0.18);
+            color: #f4ffe5;
+        }
+
+        .sidebar-btn.active {
+            background: linear-gradient(135deg, #17603b, #0c3215) !important;
+            color: #f9ffe7 !important;
+            box-shadow: 0 12px 25px rgba(15, 66, 40, 0.3);
+            font-weight: 700;
+        }
+
+        .menu-text {
+            transition: opacity 0.2s ease;
+            opacity: 1;
+        }
+
+        .collapsed .menu-text {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .collapsed .sidebar-btn {
+            justify-content: center;
+            padding-left: 0;
+            padding-right: 0;
+            gap: 0;
+        }
+
+        .modal-backdrop {
+            background: rgba(0,0,0,0.75);
+        }
+
+        #sidebar {
+            transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            width: 260px;
+            overflow: hidden;
+            white-space: nowrap;
+            background: linear-gradient(180deg, rgba(4, 18, 12, 0.96), rgba(8, 34, 18, 0.98));
+            border-right: 1px solid rgba(255,255,255,0.08);
+        }
+
+        header {
+            background: rgba(5, 15, 9, 0.95);
+            border-bottom: 1px solid rgba(45, 118, 74, 0.22);
+        }
+
+        .bg-white,
+        .bg-slate-50,
+        .bg-slate-100,
+        .bg-slate-200 {
+            background-color: rgba(255,255,255,0.05) !important;
+            border-color: rgba(255,255,255,0.08) !important;
+            color: #e4f9da !important;
+        }
+
+        .border-slate-200 {
+            border-color: rgba(255,255,255,0.12) !important;
+        }
+
+        .text-slate-500,
+        .text-slate-600,
+        .text-slate-700,
+        .text-slate-800,
+        .text-slate-900 {
+            color: #d1f7d1 !important;
+        }
+
+        .hover\:bg-slate-100:hover {
+            background-color: rgba(255,255,255,0.08) !important;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        .btn-primary:hover,
+        .btn-accent:hover {
+            background: var(--accent-hover);
+        }
+
+        .btn-accent {
+            background: var(--accent);
+            color: #fff;
+            transition: background 0.2s ease, transform 0.2s ease;
+        }
+
+        .btn-accent-soft {
+            background: var(--accent-soft);
+            color: #fff;
+        }
+
+        .accent-badge {
+            background: var(--accent);
+        }
+
+        .accent-ring {
+            box-shadow: 0 0 0 3px rgba(30, 86, 58, 0.25);
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .hidden-panel { display: none; }
+    </style>
+</head>
+<body class="font-sans text-slate-50">
+
+    <div id="login-section" class="view-section active-view items-center justify-center p-6">
+        <div class="glass-card p-10 w-full max-w-lg mx-auto text-center">
+            <img src="cdm-logo.png" alt="Colegio de Montalban Logo" onerror="this.onerror=null; this.src='https://via.placeholder.com/96?text=CDM+Logo';" class="w-24 h-24 mx-auto mb-6 rounded-full shadow-xl border border-white/10">
+            <h1 class="text-3xl font-black text-[#8bcf96] tracking-tight mb-1">EventLink CDM</h1>
+
+            <form id="login-form" class="space-y-4">
+                <div class="relative">
+                    <input type="email" id="login-email" placeholder="Email Address" class="w-full border border-white/10 p-4 rounded-3xl bg-black/10 outline-none focus:border-[#52B788] transition" required>
+                    <i class="fa-solid fa-envelope absolute right-5 top-1/2 -translate-y-1/2 text-[#b8d9c0]"></i>
+                </div>
+
+                <div class="relative">
+                    <input type="password" id="login-password" placeholder="Password" class="w-full border border-white/10 p-4 rounded-3xl bg-black/10 outline-none focus:border-[#52B788] transition" required>
+                    <button type="button" class="absolute right-5 top-1/2 -translate-y-1/2 text-[#b8d9c0]" onclick="togglePassword('login-password','login-eye')">
+                        <i id="login-eye" class="fa-solid fa-eye"></i>
+                    </button>
+                </div>
+
+                <button type="submit" class="w-full btn-primary py-4 rounded-3xl font-bold hover:bg-[#0b2f18] transition">Sign In</button>
+            </form>
+
+            <div class="mt-8 border-t border-white/10 pt-6">
+                <p class="text-[#b8d9c0] mb-4">New here? Create a student account.</p>
+                <button onclick="openModal()" class="text-[#8bcf96] font-semibold hover:underline">Register Student Account</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="main-dashboard" class="view-section">
+        <header class="flex items-center justify-between px-8 py-5 text-[#d1f7d1] border-b border-white/10 bg-[#04140d]/90 backdrop-blur-xl">
+            <div class="flex items-center gap-5">
+                <button onclick="toggleSidebar()" class="text-2xl bg-white/10 p-3 rounded-2xl hover:bg-white/20 transition">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+
+                <div class="flex items-center gap-4">
+                    <img src="cdm-logo.png" alt="Colegio de Montalban Logo" onerror="this.onerror=null; this.src='https://via.placeholder.com/48?text=CDM';" class="w-12 h-12 rounded-full ring-2 ring-white/20">
+                    <div>
+                        <p class="text-sm text-[#b8d9c0]">Welcome</p>
+                        <h2 id="dashboard-user-name" class="text-xl font-black">EventLink CDM</h2>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="logout()" class="bg-white/10 hover:bg-white/20 px-5 py-3 rounded-3xl text-sm font-bold transition">Logout</button>
+        </header>
+
+        <div class="flex flex-1 overflow-hidden">
+            <aside id="sidebar" class="p-5 space-y-2">
+                <div class="text-[#b8d9c0] uppercase tracking-[0.25em] text-xs mb-3">Navigation</div>
+                <nav id="sidebar-nav" class="space-y-1"></nav>
+            </aside>
+
+            <main class="flex-1 p-8 overflow-y-auto">
+                <div id="admin-home" class="page-content">
+                    <div class="glass-card p-8 mb-8">
+                        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                            <div>
+                                <h2 class="text-3xl font-black text-[#8bcf96]">Admin Dashboard</h2>
+                                <p class="text-[#b8d9c0] mt-2">Manage students, events, attendance, reports and system notifications.</p>
+                            </div>
+                            <div class="flex flex-wrap gap-3">
+                                <button onclick="renderAdminUsers()" class="px-5 py-3 btn-accent rounded-3xl font-semibold transition">Student Directory</button>
+                                <button onclick="renderAdminEvents()" class="px-5 py-3 btn-accent-soft rounded-3xl font-semibold transition">Manage Events</button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
+                            <div class="bg-[#04140d]/90 p-6 rounded-3xl shadow-sm">
+                                <p class="text-xs uppercase text-[#b8d9c0] tracking-[0.3em]">Total Events</p>
+                                <p id="admin-total-events" class="text-4xl font-black text-[#8bcf96] mt-4">0</p>
+                            </div>
+                            <div class="bg-[#04140d]/90 p-6 rounded-3xl shadow-sm">
+                                <p class="text-xs uppercase text-[#b8d9c0] tracking-[0.3em]">Registered Students</p>
+                                <p id="admin-total-registrations" class="text-4xl font-black text-[#8bcf96] mt-4">0</p>
+                            </div>
+                            <div class="bg-[#04140d]/90 p-6 rounded-3xl shadow-sm">
+                                <p class="text-xs uppercase text-[#b8d9c0] tracking-[0.3em]">Attendance Rate</p>
+                                <p id="admin-attendance-rate" class="text-4xl font-black text-[#8bcf96] mt-4">0%</p>
+                            </div>
+                        </div>
+
+                        <div class="mt-8">
+                            <h3 class="text-xl font-semibold text-[#d1f7d1] mb-4">Latest Notifications</h3>
+                            <div id="admin-notifications-list" class="space-y-3"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="admin-users" class="page-content">
+                    <div class="glass-card p-8">
+                        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                            <div>
+                                <h2 class="text-3xl font-black text-[#8bcf96]">Student Directory</h2>
+                                <p class="text-[#b8d9c0] mt-2">Edit student accounts, reset passwords, or remove inactive members.</p>
+                            </div>
+                            <button onclick="openModal('register-modal')" class="px-5 py-3 btn-accent rounded-3xl font-semibold transition">Add New Student</button>
+                        </div>
+
+                        <div class="overflow-x-auto mt-8">
+                            <table class="w-full text-left border-separate border-spacing-0">
+                                <thead class="bg-[#081c14]/95">
+                                    <tr class="text-[#b8d9c0] uppercase text-xs">
+                                        <th class="p-4">Name</th>
+                                        <th class="p-4">Email</th>
+                                        <th class="p-4">Role</th>
+                                        <th class="p-4">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-users-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="admin-events" class="page-content">
+                    <div class="glass-card p-8 space-y-8">
+                        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                            <div>
+                                <h2 class="text-3xl font-black text-[#8bcf96]">Event Management</h2>
+                                <p class="text-[#b8d9c0] mt-2">Create announcements, manage capacity, attendance and event posters.</p>
+                            </div>
+                            <button onclick="resetEventForm()" class="px-5 py-3 btn-accent rounded-3xl font-semibold transition">New Event</button>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <div class="bg-[#04140d]/90 p-6 rounded-3xl">
+                                <h3 class="text-xl font-semibold text-[#8bcf96] mb-4">Create / Edit Event</h3>
+                                <form id="event-form" class="space-y-4" onsubmit="saveEvent(event)">
+                                    <input type="hidden" id="event-id">
+                                    <div class="space-y-2">
+                                        <label class="text-sm font-semibold text-[#d1f7d1]">Event Title</label>
+                                        <input type="text" id="event-title" class="w-full border border-white/10 p-4 rounded-3xl bg-black/10 outline-none focus:border-[#52B788] transition" required>
+                                    </div>
+                                    <div class="space-y-2">
+                                        <label class="text-sm font-semibold text-[#d1f7d1]">Description</label>
+                                        <textarea id="event-description" rows="4" class="w-full border border-white/10 p-4 rounded-3xl bg-black/10 outline-none focus:border-[#52B788] transition" required></textarea>
+                                    </div>
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div class="space-y-2">
+                                            <label class="text-sm font-semibold text-[#d1f7d1]">Date</label>
+                                            <input type="date" id="event-date" class="w-full border border-white/10 p-4 rounded-3xl bg-black/10 outline-none focus:border-[#52B788] transition" required>
+                                        </div>
+                                        <div class="space-y-2">
+                                            <label class="text-sm font-semibold text-[#d1f7d1]">Time</label>
+                                            <input type="time" id="event-time" class="w-full border border-white/10 p-4 rounded-3xl bg-black/10 outline-none focus:border-[#52B788] transition" required>
+                                        </div>
+                                    </div>
+                                    <div class="space-y-2">
+                                        <label class="text-sm font-semibold text-[#d1f7d1]">Venue</label>
+                                        <input type="text" id="event-venue" class="w-full border border-white/10 p-4 rounded-3xl bg-black/10 outline-none focus:border-[#52B788] transition" required>
+                                    </div>
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div class="space-y-2">
+                                            <label class="text-sm font-semibold text-[#d1f7d1]">Capacity</label>
+                                            <input type="number" id="event-capacity" class="w-full border border-white/10 p-4 rounded-3xl bg-black/10 outline-none focus:border-[#52B788] transition" min="1" value="50" required>
+                                        </div>
+                                        <div class="space-y-2">
+                                            <label class="text-sm font-semibold text-[#d1f7d1]">Poster</label>
+                                            <input type="file" id="event-poster-upload" accept="image/*" class="w-full text-sm text-[#b8d9c0]" onchange="previewEventPoster(event)">
+                                        </div>
+                                    </div>
+                                    <div id="poster-preview" class="rounded-3xl overflow-hidden border border-white/10 bg-black/10 hidden">
+                                        <img id="poster-preview-img" class="w-full h-52 object-cover" alt="Poster preview">
+                                    </div>
+                                    <div class="space-y-4">
+                                        <label class="flex items-center gap-3 text-sm font-semibold text-[#d1f7d1]">
+                                            <input id="certificate-enabled" type="checkbox" class="accent-[#8bcf96] h-5 w-5" onchange="toggleCertificateFields()">
+                                            Issue certificate for this event
+                                        </label>
+                                        <div id="certificate-fields" class="space-y-4 hidden bg-[#03160e]/95 p-4 rounded-3xl border border-white/10">
+                                            <div class="space-y-2">
+                                                <label class="text-sm font-semibold text-[#d1f7d1]">Certificate Title</label>
+                                                <input type="text" id="certificate-title" class="w-full border border-white/10 p-4 rounded-3xl bg-black/10 outline-none focus:border-[#52B788] transition" placeholder="Certificate of Attendance">
+                                            </div>
+                                            <div class="space-y-2">
+                                                <label class="text-sm font-semibold text-[#d1f7d1]">Certificate Message</label>
+                                                <textarea id="certificate-message" rows="3" class="w-full border border-white/10 p-4 rounded-3xl bg-black/10 outline-none focus:border-[#52B788] transition" placeholder="This certificate is awarded to the student who attended the event."></textarea>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <button type="submit" class="w-full btn-primary py-4 rounded-3xl font-bold hover:bg-[#0b2f18] transition" id="event-save-button">Save Event</button>
+                                </form>
+                            </div>
+
+                            <div class="space-y-6">
+                                <div class="flex items-center justify-between gap-4">
+                                    <div>
+                                        <h3 class="text-xl font-semibold text-[#8bcf96]">Published Events</h3>
+                                        <p class="text-[#b8d9c0] text-sm">Click to edit, delete, or track attendance.</p>
+                                    </div>
+                                    <input id="admin-event-search" type="search" placeholder="Search events" class="border border-white/10 rounded-3xl p-3 w-full md:w-64 bg-black/10 text-[#d1f7d1] outline-none focus:border-[#52B788] transition" oninput="renderAdminEvents()">
+                                </div>
+                                <div id="admin-event-list" class="space-y-5"></div>
+                            </div>
+                        </div>
+
+                        <div id="attendance-panel" class="hidden-panel bg-[#04140d]/95 rounded-3xl p-6 border border-white/10">
+                            <div class="flex items-center justify-between mb-4">
+                                <div>
+                                    <h3 class="text-xl font-semibold text-[#8bcf96]">Attendance Tracker</h3>
+                                    <p class="text-sm text-[#b8d9c0]" id="attendance-event-name"></p>
+                                </div>
+                                <button onclick="closeAttendancePanel()" class="text-[#b8d9c0] hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+                            </div>
+
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-separate border-spacing-0">
+                                    <thead class="bg-[#061913]/95">
+                                        <tr class="text-[#b8d9c0] uppercase text-xs">
+                                            <th class="p-4">Student</th>
+                                            <th class="p-4">Status</th>
+                                            <th class="p-4 text-center">Attended</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="attendance-list-body"></tbody>
+                                </table>
+                            </div>
+                            <div class="mt-4 text-right">
+                                <button onclick="saveAttendance()" class="px-6 py-3 btn-primary rounded-3xl font-bold hover:bg-[#0b2f18] transition">Save Attendance</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="admin-reports" class="page-content">
+                    <div class="glass-card p-8">
+                        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                            <div>
+                                <h2 class="text-3xl font-black text-[#8bcf96]">Reports & Analytics</h2>
+                                <p class="text-[#b8d9c0] mt-2">Download reports for participation, attendance rates and registered students.</p>
+                            </div>
+                            <button onclick="renderAdminReports()" class="px-5 py-3 btn-accent rounded-3xl font-semibold transition">Refresh Reports</button>
+                        </div>
+
+                        <div class="grid md:grid-cols-3 gap-6 mt-8">
+                            <div class="bg-[#04140d]/90 p-6 rounded-3xl shadow-sm">
+                                <p class="text-xs uppercase text-[#b8d9c0] tracking-[0.3em]">Events Created</p>
+                                <p id="report-events-count" class="text-4xl font-black text-[#8bcf96] mt-4">0</p>
+                            </div>
+                            <div class="bg-[#04140d]/90 p-6 rounded-3xl shadow-sm">
+                                <p class="text-xs uppercase text-[#b8d9c0] tracking-[0.3em]">Total Registered</p>
+                                <p id="report-registered-count" class="text-4xl font-black text-[#8bcf96] mt-4">0</p>
+                            </div>
+                            <div class="bg-[#04140d]/90 p-6 rounded-3xl shadow-sm">
+                                <p class="text-xs uppercase text-[#b8d9c0] tracking-[0.3em]">Attendance Rate</p>
+                                <p id="report-attendance-rate" class="text-4xl font-black text-[#8bcf96] mt-4">0%</p>
+                            </div>
+                        </div>
+
+                        <div class="mt-8">
+                            <h3 class="text-xl font-semibold text-[#d1f7d1] mb-4">Participants by Event</h3>
+                            <div id="report-event-details" class="space-y-4"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="admin-certificates" class="page-content">
+                    <div class="glass-card p-8">
+                        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+                            <div>
+                                <h2 class="text-3xl font-black text-[#8bcf96]">Certificate Generator</h2>
+                                <p class="text-[#b8d9c0] mt-2">Select an event, review attended students, and send certificates via Gmail.</p>
+                            </div>
+                        </div>
+
+                        <div class="grid lg:grid-cols-2 gap-6">
+                            <div class="bg-[#04140d]/90 p-6 rounded-3xl">
+                                <h3 class="text-xl font-semibold text-[#8bcf96] mb-4"><i class="fa-solid fa-calendar-check mr-2"></i>Select Event</h3>
+                                <select id="certificate-event-select" class="w-full border border-white/10 p-4 rounded-3xl bg-black/10 text-[#d1f7d1] outline-none focus:border-[#52B788] transition" onchange="loadCertificateEventDetails()">
+                                    <option value="">Select an event...</option>
+                                </select>
+                                <div id="certificate-event-details" class="mt-4 hidden">
+                                    <div class="bg-[#02140c]/95 p-4 rounded-3xl border border-white/10">
+                                        <p class="text-sm text-[#b8d9c0]">Event: <span id="certificate-selected-event-name" class="font-semibold text-[#d1f7d1]"></span></p>
+                                        <p class="text-sm text-[#b8d9c0]">Date: <span id="certificate-selected-event-date" class="font-semibold text-[#d1f7d1]"></span></p>
+                                        <p class="text-sm text-[#b8d9c0]">Attended: <span id="certificate-attended-count" class="font-semibold text-[#d1f7d1]">0</span></p>
+                                    </div>
+                                    <div class="mt-4 flex flex-wrap gap-3">
+                                        <button onclick="sendCertificatesForEvent()" class="px-4 py-3 btn-accent rounded-3xl text-sm font-semibold transition">
+                                            <i class="fa-solid fa-envelope-circle-check mr-2"></i>Send All Certificates
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bg-[#04140d]/90 p-6 rounded-3xl">
+                                <h3 class="text-xl font-semibold text-[#8bcf96] mb-4"><i class="fa-solid fa-certificate mr-2"></i>Attended Students</h3>
+                                <div id="certificate-student-list" class="space-y-3 max-h-72 overflow-y-auto">
+                                    <p class="text-[#b8d9c0] text-sm">Select an event to view attended students.</p>
+                                </div>
+                                <p class="text-[#b8d9c0] text-sm mt-4">Click <strong>Send via Gmail</strong> to open a Gmail compose window. The certificate file will download automatically so it can be attached.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="admin-qrscanner" class="page-content">
+                    <div class="glass-card p-8">
+                        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+                            <div>
+                                <h2 class="text-3xl font-black text-[#8bcf96]">QR Code Entry</h2>
+                                <p class="text-[#b8d9c0] mt-2">Scan student QR codes at the door to check them in quickly.</p>
+                            </div>
+                            <div class="flex gap-3">
+                                <button onclick="startStandaloneScanner()" id="start-standalone-scan-btn" class="px-5 py-3 bg-green-600 text-white rounded-3xl font-semibold transition hover:bg-green-700">
+                                    <i class="fa-solid fa-camera mr-2"></i>Start Scanner
+                                </button>
+                                <button onclick="stopStandaloneScanner()" id="stop-standalone-scan-btn" class="px-5 py-3 bg-red-600 text-white rounded-3xl font-semibold transition hover:bg-red-700 hidden">
+                                    <i class="fa-solid fa-stop mr-2"></i>Stop Scanner
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid lg:grid-cols-2 gap-6">
+                            <div class="bg-[#04140d]/90 p-6 rounded-3xl">
+                                <div id="standalone-qr-reader" class="w-full rounded-3xl overflow-hidden border border-white/10" style="min-height: 320px; background: #000;"></div>
+                                <div id="standalone-scan-status" class="mt-4 p-4 rounded-3xl bg-blue-600/20 border border-blue-500/50 hidden">
+                                    <p class="text-blue-400 text-center font-semibold"><span id="standalone-scan-status-text">Scanner ready...</span></p>
+                                </div>
+                                <div id="standalone-scan-result" class="mt-4 hidden">
+                                    <div id="standalone-scan-result-content" class="p-4 rounded-3xl"></div>
+                                </div>
+                            </div>
+
+                            <div class="space-y-6">
+                                <div class="bg-[#04140d]/90 p-6 rounded-3xl">
+                                    <h3 class="text-xl font-semibold text-[#8bcf96] mb-4"><i class="fa-solid fa-calendar-check mr-2"></i>Select Event</h3>
+                                    <select id="scanner-event-select" class="w-full border border-white/10 p-4 rounded-3xl bg-black/10 text-[#d1f7d1] outline-none focus:border-[#52B788] transition" onchange="loadScannerEventDetails()">
+                                        <option value="">Select an event...</option>
+                                    </select>
+                                    <div id="scanner-event-details" class="mt-4 hidden">
+                                        <div class="bg-[#02140c]/95 p-4 rounded-3xl border border-white/10">
+                                            <p class="text-sm text-[#b8d9c0]">Event: <span id="scanner-selected-event-name" class="font-semibold text-[#d1f7d1]"></span></p>
+                                            <p class="text-sm text-[#b8d9c0]">Date: <span id="scanner-selected-event-date" class="font-semibold text-[#d1f7d1]"></span></p>
+                                            <p class="text-sm text-[#b8d9c0]">Registered: <span id="scanner-registered-count" class="font-semibold text-[#d1f7d1]">0</span></p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="bg-[#04140d]/90 p-6 rounded-3xl">
+                                    <h3 class="text-xl font-semibold text-[#8bcf96] mb-4"><i class="fa-solid fa-user-check mr-2"></i>Attendance List</h3>
+                                    <div class="overflow-x-auto">
+                                        <table class="w-full text-left border-separate border-spacing-0">
+                                            <thead class="bg-[#061913]/95">
+                                                <tr class="text-[#b8d9c0] uppercase text-xs">
+                                                    <th class="p-4">Student</th>
+                                                    <th class="p-4">Status</th>
+                                                    <th class="p-4 text-center">Checked In</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="attendance-list-body"></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="student-home" class="page-content">
+                    <div class="grid lg:grid-cols-3 gap-6">
+                        <div class="glass-card p-8">
+                            <div class="flex items-center gap-4">
+                                <img src="cdm-logo.png" alt="Logo" onerror="this.onerror=null; this.src='https://via.placeholder.com/64?text=CDM';" class="w-16 h-16 rounded-full ring-2 ring-[#1E563A]/50">
+                                <div>
+                                    <h2 id="student-welcome-heading" class="text-2xl font-black text-[#8bcf96]">Welcome Back!</h2>
+                                    <p class="text-[#b8d9c0] mt-1">Student Portal</p>
+                                </div>
+                            </div>
+                            <div class="mt-8 space-y-4">
+                                <div class="bg-[#04140d]/90 p-5 rounded-3xl">
+                                    <p class="text-sm uppercase tracking-[0.3em] text-[#b8d9c0]">Upcoming Events</p>
+                                    <p id="student-upcoming-count" class="text-3xl font-black text-[#8bcf96] mt-3">0</p>
+                                </div>
+                                <div class="bg-[#04140d]/90 p-5 rounded-3xl">
+                                    <p class="text-sm uppercase tracking-[0.3em] text-[#b8d9c0]">Registered</p>
+                                    <p id="student-registered-count" class="text-3xl font-black text-[#8bcf96] mt-3">0</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="glass-card p-8 col-span-2">
+                            <div class="flex items-center justify-between mb-6">
+                                <div>
+                                    <h3 class="text-2xl font-black text-[#8bcf96]">Your QR Pass</h3>
+                                    <p class="text-[#b8d9c0] mt-1">Show this code at the event entrance for fast check-in.</p>
+                                </div>
+                                <button onclick="downloadQr()" class="px-5 py-3 btn-accent rounded-3xl font-semibold transition">Download QR</button>
+                            </div>
+                            <div class="flex flex-col md:flex-row gap-6 items-center">
+                                <div id="student-qr" class="w-52 h-52 rounded-3xl border border-white/10 bg-black/20 p-2 flex items-center justify-center"></div>
+                                <div class="flex-1">
+                                    <p class="text-[#b8d9c0]">Your QR code holds your student ID, name and login email for fast event entry.</p>
+                                    <div class="mt-6 grid grid-cols-1 gap-3">
+                                        <div class="bg-[#04140d]/90 p-5 rounded-3xl">
+                                            <p class="text-sm uppercase tracking-[0.3em] text-[#b8d9c0]">Name</p>
+                                            <p id="student-name-card" class="font-semibold mt-2"></p>
+                                        </div>
+                                        <div class="bg-[#04140d]/90 p-5 rounded-3xl">
+                                            <p class="text-sm uppercase tracking-[0.3em] text-[#b8d9c0]">Email</p>
+                                            <p id="student-email-card" class="font-semibold mt-2"></p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="glass-card p-8 mt-8">
+                        <h3 class="text-2xl font-black text-[#8bcf96] mb-4">Notifications</h3>
+                        <div id="student-notifications-list" class="space-y-4"></div>
+                    </div>
+                </div>
+
+                <div id="student-events" class="page-content">
+                    <div class="glass-card p-8">
+                        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
+                            <div>
+                                <h2 class="text-3xl font-black text-[#8bcf96]">Available Events</h2>
+                                <p class="text-[#b8d9c0] mt-2">Search, filter, register and share upcoming activities.</p>
+                            </div>
+                            <div class="w-full md:w-80">
+                                <input id="student-event-search" type="search" placeholder="Search by title or venue" class="w-full border border-white/10 rounded-3xl p-4 bg-black/10 text-[#d1f7d1] outline-none focus:border-[#52B788] transition" oninput="renderStudentEvents()">
+                            </div>
+                        </div>
+                        <div id="student-events-list" class="grid gap-6"></div>
+                    </div>
+                </div>
+
+                <!-- Student QR Scanner Page -->
+                <div id="student-qrscanner" class="page-content">
+                    <div class="glass-card p-8">
+                        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+                            <div>
+                                <h2 class="text-3xl font-black text-[#8bcf96]">QR Event Registration</h2>
+                                <p class="text-[#b8d9c0] mt-2">Scan event QR codes to quickly register for events.</p>
+                            </div>
+                        </div>
+
+                        <div class="grid lg:grid-cols-2 gap-6">
+                            <!-- Scanner Section -->
+                            <div class="bg-[#04140d]/90 p-6 rounded-3xl">
+                                <div class="flex items-center justify-between mb-4">
+                                    <h3 class="text-xl font-semibold text-[#8bcf96]"><i class="fa-solid fa-qrcode mr-2"></i>Scan Event QR</h3>
+                                    <div class="flex gap-2">
+                                        <button onclick="startStudentScanner()" id="start-student-scan-btn" class="px-4 py-2 bg-green-600 text-white rounded-2xl text-sm font-semibold hover:bg-green-700 transition">
+                                            <i class="fa-solid fa-camera mr-2"></i>Start Scanner
+                                        </button>
+                                        <button onclick="stopStudentScanner()" id="stop-student-scan-btn" class="px-4 py-2 bg-red-600 text-white rounded-2xl text-sm font-semibold hover:bg-red-700 transition hidden">
+                                            <i class="fa-solid fa-stop mr-2"></i>Stop Scanner
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <div id="student-qr-reader" class="w-full rounded-2xl overflow-hidden border border-white/10" style="max-height: 350px; background: #000;"></div>
+                                
+                                <div id="student-scan-status" class="mt-3 p-3 rounded-2xl bg-blue-600/20 border border-blue-500/50 hidden">
+                                    <p class="text-blue-400 text-center font-semibold"><i class="fa-solid fa-radar-animation mr-2"></i><span id="student-scan-status-text">Scanner ready...</span></p>
+                                </div>
+                                
+                                <div id="student-scan-result" class="mt-3 hidden">
+                                    <div id="student-scan-result-content" class="p-4 rounded-2xl">
+                                        <p id="student-scan-result-text" class="text-center font-semibold"></p>
+                                    </div>
+                                </div>
+                                
+                                <p class="text-[#b8d9c0] text-sm mt-4 text-center">
+                                    <i class="fa-solid fa-info-circle mr-1"></i>
+                                    Point your camera at an event QR code to register instantly
+                                </p>
+                            </div>
+
+                            <!-- Manual Event Selection & My Registrations -->
+                            <div class="space-y-6">
+                                <div class="bg-[#04140d]/90 p-6 rounded-3xl">
+                                    <h3 class="text-xl font-semibold text-[#8bcf96] mb-4"><i class="fa-solid fa-list-check mr-2"></i>Browse Events</h3>
+                                    <p class="text-[#b8d9c0] text-sm mb-4">Or select an event manually to register:</p>
+                                    <select id="student-manual-event-select" class="w-full border border-white/10 p-4 rounded-3xl bg-black/10 text-[#d1f7d1] outline-none focus:border-[#52B788] transition" onchange="manualRegisterEvent()">
+                                        <option value="">Select an event...</option>
+                                    </select>
+                                </div>
+
+                                <div class="bg-[#04140d]/90 p-6 rounded-3xl">
+                                    <h3 class="text-xl font-semibold text-[#8bcf96] mb-4"><i class="fa-solid fa-ticket mr-2"></i>My Event Passes</h3>
+                                    <div id="student-my-passes" class="space-y-3 max-h-80 overflow-y-auto">
+                                        <p class="text-[#b8d9c0] text-sm">No event registrations yet.</p>
+                                    </div>
+                                </div>
+
+                                <div class="bg-[#04140d]/90 p-6 rounded-3xl">
+                                    <h3 class="text-xl font-semibold text-[#8bcf96] mb-4"><i class="fa-solid fa-qrcode mr-2"></i>My Registration QR</h3>
+                                    <p class="text-[#b8d9c0] text-sm mb-4">Show this QR at event entrance for check-in:</p>
+                                    <div id="student-checkin-qr" class="flex flex-col items-center justify-center p-4 rounded-3xl bg-black/30 border border-white/10">
+                                        <p class="text-[#b8d9c0] text-sm">Register for an event to see your check-in QR</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <div id="certificate-modal" class="fixed inset-0 hidden items-center justify-center p-4 z-[100] modal-backdrop opacity-0">
+        <div class="modal-content bg-[#04140d]/95 p-8 md:p-10 rounded-[2.5rem] w-full max-w-md shadow-2xl relative border border-white/10">
+            <button onclick="closeCertificateModal()" class="absolute top-6 right-8 text-[#b8d9c0] hover:text-white transition">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 accent-badge text-white rounded-3xl flex items-center justify-center mx-auto mb-4 text-2xl">
+                    <i class="fa-solid fa-certificate"></i>
+                </div>
+                <h2 class="text-2xl font-black text-[#8bcf96]">Confirm Certificate Name</h2>
+                <p class="text-sm text-[#b8d9c0]">Review the name that will appear on your certificate. You can confirm it only once.</p>
+            </div>
+            <div id="certificate-modal-body" class="space-y-4"></div>
+            <div class="text-right">
+                <button id="certificate-confirm-button" onclick="confirmCertificateName()" class="px-6 py-3 btn-accent rounded-3xl font-semibold transition">Confirm Name</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="register-modal" class="fixed inset-0 hidden items-center justify-center p-4 z-[100] modal-backdrop opacity-0">
+        <div class="modal-content bg-[#04140d]/95 p-8 md:p-10 rounded-[2.5rem] w-full max-w-md shadow-2xl relative border border-white/10">
+            <button onclick="closeModal('register-modal')" class="absolute top-6 right-8 text-[#b8d9c0] hover:text-white transition">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 accent-badge text-white rounded-3xl flex items-center justify-center mx-auto mb-4 text-2xl">
+                    <i class="fa-solid fa-user-plus"></i>
+                </div>
+                <h2 class="text-2xl font-black text-[#8bcf96]">Create Student Account</h2>
+                <p class="text-sm text-[#b8d9c0]">Register to join CDM events and access the student portal.</p>
+            </div>
+
+            <form id="register-form" class="space-y-4">
+                <div class="space-y-2">
+                    <label class="text-xs font-bold uppercase text-[#b8d9c0]">Full Name</label>
+                    <input type="text" id="reg-name" placeholder="John Doe" class="w-full border border-white/10 p-4 rounded-3xl bg-black/10 outline-none focus:bg-black/20 transition" required>
+                </div>
+                <div class="space-y-2">
+                    <label class="text-xs font-bold uppercase text-[#b8d9c0]">Email Address</label>
+                    <input type="email" id="reg-email" placeholder="student@cdm.edu" class="w-full border border-white/10 p-4 rounded-3xl bg-black/10 outline-none focus:bg-black/20 transition" required>
+                </div>
+                <div class="space-y-2 relative">
+                    <label class="text-xs font-bold uppercase text-[#b8d9c0]">Secure Password</label>
+                    <input type="password" id="reg-password" placeholder="Min. 8 characters" class="w-full border border-white/10 p-4 rounded-3xl bg-black/10 outline-none focus:bg-black/20 transition" required>
+                    <button type="button" class="absolute right-5 top-12 text-[#b8d9c0]" onclick="togglePassword('reg-password','register-eye')">
+                        <i id="register-eye" class="fa-solid fa-eye"></i>
+                    </button>
+                </div>
+
+                <button type="submit" class="w-full btn-primary py-4 rounded-3xl font-bold hover:bg-[#0b2f18] transition">Register Account</button>
+            </form>
+
+            <p class="text-center text-xs text-[#b8d9c0] mt-6">By signing up, you agree to the portal terms and conditions.</p>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'eventlink_cdm_data';
+        let appData = { users: [], events: [], notifications: [] };
+        let currentUser = null;
+        let editingEventId = '';
+        let eventPosterData = '';
+        let selectedAttendanceEventId = '';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeApp();
+            document.getElementById('login-form').addEventListener('submit', handleLogin);
+            document.getElementById('register-form').addEventListener('submit', handleRegister);
+        });
+
+        function initializeApp() {
+            loadAppData();
+            ensureDefaultAdmin();
+            const savedEmail = sessionStorage.getItem('eventlink_current');
+            if (savedEmail) {
+                const user = findUser(savedEmail);
+                if (user) {
+                    loginUser(user);
+                    return;
+                }
+            }
+            renderLoginView();
+            sendAutoReminders();
+            sendAutoCertificates();
+        }
+
+        function loadAppData() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    appData = {
+                        users: parsed.users || [],
+                        events: parsed.events || [],
+                        notifications: parsed.notifications || []
+                    };
+                } catch (error) {
+                    appData = { users: [], events: [], notifications: [] };
+                }
+            }
+        }
+
+        function saveAppData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+        }
+
+        function ensureDefaultAdmin() {
+            if (!appData.users.find(u => u.email.toLowerCase() === 'admin@link.com')) {
+                appData.users.push({
+                    id: 'admin',
+                    name: 'System Admin',
+                    email: 'admin@link.com',
+                    password: 'admin123',
+                    role: 'ADMIN'
+                });
+                saveAppData();
+            }
+        }
+
+        function findUser(email) {
+            return appData.users.find(u => u.email.toLowerCase() === email.toLowerCase());
+        }
+
+        function renderLoginView() {
+            document.getElementById('login-section').classList.add('active-view');
+            document.getElementById('main-dashboard').classList.remove('active-view');
+        }
+
+        function renderDashboardView() {
+            document.getElementById('login-section').classList.remove('active-view');
+            document.getElementById('main-dashboard').classList.add('active-view');
+        }
+
+        function togglePassword(inputId, iconId) {
+            const input = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fa-solid fa-eye-slash';
+            } else {
+                input.type = 'password';
+                icon.className = 'fa-solid fa-eye';
+            }
+        }
+
+        function openModal(modalId = 'register-modal') {
+            const modal = document.getElementById(modalId);
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.style.opacity = '1';
+                modal.style.visibility = 'visible';
+            }, 10);
+        }
+
+        function closeModal(modalId = 'register-modal') {
+            const modal = document.getElementById(modalId);
+            modal.style.opacity = '0';
+            modal.style.visibility = 'hidden';
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 250);
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+            const email = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-password').value;
+            const user = findUser(email);
+
+            if (!user || user.password !== password) {
+                alert('Invalid email address or password. Please try again.');
+                return;
+            }
+
+            loginUser(user);
+        }
+
+        function handleRegister(event) {
+            event.preventDefault();
+            const name = document.getElementById('reg-name').value.trim();
+            const email = document.getElementById('reg-email').value.trim();
+            const password = document.getElementById('reg-password').value;
+
+            if (findUser(email)) {
+                alert('This email is already registered. Please sign in or use another address.');
+                return;
+            }
+
+            const newStudent = {
+                id: Date.now().toString(),
+                name,
+                email,
+                password,
+                role: 'STUDENT'
+            };
+
+            appData.users.push(newStudent);
+            saveAppData();
+            addNotification(`New student account created: ${name}`, 'ADMIN', 'info');
+            alert('Account successfully created! You may now log in.');
+            closeModal();
+            document.getElementById('register-form').reset();
+        }
+
+        function loginUser(user) {
+            currentUser = user;
+            sessionStorage.setItem('eventlink_current', user.email);
+            renderDashboardView();
+            document.getElementById('dashboard-user-name').innerText = `${user.name} • ${user.role}`;
+            renderSidebar();
+            if (user.role === 'ADMIN') {
+                switchTab('admin-home');
+            } else {
+                switchTab('student-home');
+            }
+        }
+
+        function logout() {
+            currentUser = null;
+            sessionStorage.removeItem('eventlink_current');
+            renderLoginView();
+            document.getElementById('login-form').reset();
+            document.getElementById('sidebar-nav').innerHTML = '';
+            document.querySelectorAll('.page-content').forEach(el => el.classList.remove('active-page'));
+        }
+
+        function renderSidebar() {
+            const nav = document.getElementById('sidebar-nav');
+            if (currentUser.role === 'ADMIN') {
+                nav.innerHTML = `
+                    <button class="sidebar-btn active text-white" data-tab="admin-home" onclick="switchTab('admin-home', this)">
+                        <i class="fa-solid fa-chart-pie w-6"></i>
+                        <span class="menu-text">Dashboard</span>
+                    </button>
+                    <button class="sidebar-btn text-white/80" data-tab="admin-users" onclick="switchTab('admin-users', this)">
+                        <i class="fa-solid fa-users w-6"></i>
+                        <span class="menu-text">Student Directory</span>
+                    </button>
+                    <button class="sidebar-btn text-white/80" data-tab="admin-events" onclick="switchTab('admin-events', this)">
+                        <i class="fa-solid fa-calendar-days w-6"></i>
+                        <span class="menu-text">Manage Events</span>
+                    </button>
+                    <button class="sidebar-btn text-white/80" data-tab="admin-qrscanner" onclick="switchTab('admin-qrscanner', this)">
+                        <i class="fa-solid fa-qrcode w-6"></i>
+                        <span class="menu-text">QR Scanner</span>
+                    </button>
+                    <button class="sidebar-btn text-white/80" data-tab="admin-certificates" onclick="switchTab('admin-certificates', this)">
+                        <i class="fa-solid fa-certificate w-6"></i>
+                        <span class="menu-text">Certificates</span>
+                    </button>
+                    <button class="sidebar-btn text-white/80" data-tab="admin-reports" onclick="switchTab('admin-reports', this)">
+                        <i class="fa-solid fa-file-lines w-6"></i>
+                        <span class="menu-text">Reports</span>
+                    </button>
+                `;
+            } else {
+                nav.innerHTML = `
+                    <button class="sidebar-btn active text-white" data-tab="student-home" onclick="switchTab('student-home', this)">
+                        <i class="fa-solid fa-house w-6"></i>
+                        <span class="menu-text">Home</span>
+                    </button>
+                    <button class="sidebar-btn text-white/80" data-tab="student-events" onclick="switchTab('student-events', this)">
+                        <i class="fa-solid fa-calendar-check w-6"></i>
+                        <span class="menu-text">Events</span>
+                    </button>
+                    <button class="sidebar-btn text-white/80" data-tab="student-qrscanner" onclick="switchTab('student-qrscanner', this)">
+                        <i class="fa-solid fa-qrcode w-6"></i>
+                        <span class="menu-text">QR Scanner</span>
+                    </button>
+                `;
+            }
+        }
+
+        function switchTab(tabId, button = null) {
+            document.querySelectorAll('.page-content').forEach(page => page.classList.remove('active-page'));
+            const target = document.getElementById(tabId);
+            if (target) target.classList.add('active-page');
+
+            document.querySelectorAll('.sidebar-btn').forEach(btn => btn.classList.remove('active'));
+            if (button) button.classList.add('active');
+            else {
+                const firstBtn = document.querySelector(`.sidebar-btn[data-tab="${tabId}"]`);
+                if (firstBtn) firstBtn.classList.add('active');
+            }
+
+            if (tabId === 'admin-home') renderAdminHome();
+            if (tabId === 'admin-users') renderAdminUsers();
+            if (tabId === 'admin-events') renderAdminEvents();
+            if (tabId === 'admin-qrscanner') renderAdminQRScanner();
+            if (tabId === 'admin-certificates') renderAdminCertificates();
+            if (tabId === 'admin-reports') renderAdminReports();
+            if (tabId === 'student-home') renderStudentHome();
+            if (tabId === 'student-events') renderStudentEvents();
+            if (tabId === 'student-qrscanner') renderStudentQRScanner();
+        }
+
+        function renderAdminHome() {
+            const totalEvents = appData.events.length;
+            const totalRegistrations = appData.events.reduce((sum, event) => {
+                return sum + event.registrations.filter(r => !r.waitlisted).length;
+            }, 0);
+            const totalAttended = appData.events.reduce((sum, event) => {
+                return sum + event.registrations.filter(r => r.attended).length;
+            }, 0);
+
+            const attendanceRate = totalRegistrations ? Math.round((totalAttended / totalRegistrations) * 100) : 0;
+
+            document.getElementById('admin-total-events').innerText = totalEvents;
+            document.getElementById('admin-total-registrations').innerText = totalRegistrations;
+            document.getElementById('admin-attendance-rate').innerText = `${attendanceRate}%`;
+
+            const notifications = appData.notifications.filter(n => n.for === 'ALL' || n.for === currentUser.email).slice(0, 5);
+            const container = document.getElementById('admin-notifications-list');
+            container.innerHTML = notifications.length
+                ? notifications.map(note => `
+                    <div class="bg-[#02140c]/95 p-4 rounded-3xl border border-white/10">
+                        <p class="text-sm text-[#b8d9c0]">${note.type.toUpperCase()} • ${new Date(note.timestamp).toLocaleString()}</p>
+                        <p class="mt-2 text-[#d1f7d1]">${note.message}</p>
+                    </div>
+                `).join('')
+                : '<p class="text-[#b8d9c0]">No notifications yet.</p>';
+        }
+
+        function renderAdminUsers() {
+            const tbody = document.getElementById('admin-users-body');
+            const students = appData.users.filter(u => u.role === 'STUDENT');
+            tbody.innerHTML = students.length
+                ? students.map(user => `
+                    <tr class="border-b border-white/10">
+                        <td class="p-4">${user.name}</td>
+                        <td class="p-4">${user.email}</td>
+                        <td class="p-4">${user.role}</td>
+                        <td class="p-4 space-x-2">
+                            <button onclick="editStudent('${user.id}')" class="px-3 py-2 btn-accent rounded-full text-sm">Edit</button>
+                            <button onclick="deleteStudent('${user.id}')" class="px-3 py-2 bg-red-600 text-white rounded-full text-sm">Delete</button>
+                        </td>
+                    </tr>
+                `).join('')
+                : '<tr><td colspan="4" class="p-4 text-[#b8d9c0]">No student accounts found.</td></tr>';
+        }
+
+        function editStudent(id) {
+            const user = appData.users.find(u => u.id === id);
+            if (!user) return;
+            openModal('register-modal');
+            document.getElementById('reg-name').value = user.name;
+            document.getElementById('reg-email').value = user.email;
+            document.getElementById('reg-password').value = user.password;
+            document.getElementById('register-form').onsubmit = (evt) => {
+                evt.preventDefault();
+                user.name = document.getElementById('reg-name').value.trim();
+                user.password = document.getElementById('reg-password').value;
+                saveAppData();
+                addNotification(`Student account updated: ${user.name}`, 'ADMIN', 'info');
+                closeModal('register-modal');
+                renderAdminUsers();
+                document.getElementById('register-form').onsubmit = handleRegister;
+            };
+        }
+
+        function deleteStudent(id) {
+            if (!confirm('Delete this student account? This cannot be undone.')) return;
+            const student = findUserById(id);
+            if (!student) return;
+            appData.users = appData.users.filter(u => u.id !== id);
+            appData.events.forEach(event => {
+                event.registrations = event.registrations.filter(r => r.userEmail !== student.email);
+            });
+            saveAppData();
+            renderAdminUsers();
+            addNotification('A student account was deleted.', 'ADMIN', 'warning');
+        }
+
+        function findUserById(id) {
+            return appData.users.find(u => u.id === id);
+        }
+
+        function renderAdminEvents() {
+            document.getElementById('attendance-panel').classList.add('hidden-panel');
+            const query = document.getElementById('admin-event-search').value.trim().toLowerCase();
+            const container = document.getElementById('admin-event-list');
+            const filtered = appData.events
+                .filter(event => !query
+                    || event.title.toLowerCase().includes(query)
+                    || event.venue.toLowerCase().includes(query)
+                    || event.description.toLowerCase().includes(query));
+
+            if (!filtered.length) {
+                container.innerHTML = '<div class="bg-[#02140c]/95 p-6 rounded-3xl border border-white/10 text-[#b8d9c0]">No events found.</div>';
+                return;
+            }
+
+            container.innerHTML = filtered.map(event => {
+                const registeredCount = event.registrations.filter(r => !r.waitlisted).length;
+                const waitlistedCount = event.registrations.filter(r => r.waitlisted).length;
+                const attendedCount = event.registrations.filter(r => r.attended).length;
+                return `
+                    <div class="bg-[#02140c]/95 rounded-3xl border border-white/10 overflow-hidden shadow-sm">
+                        <div class="grid lg:grid-cols-[1.6fr_0.9fr] gap-4">
+                            <div class="p-6">
+                                <h4 class="text-xl font-bold text-[#8bcf96]">${event.title}</h4>
+                                <p class="text-[#b8d9c0] mt-2">${event.description}</p>
+                                <div class="grid md:grid-cols-2 gap-3 mt-5">
+                                    <div class="bg-[#03160e]/95 p-4 rounded-3xl">
+                                        <p class="text-xs uppercase tracking-[0.3em] text-[#b8d9c0]">Date</p>
+                                        <p class="mt-2 font-semibold">${formatEventDate(event.datetime)}</p>
+                                    </div>
+                                    <div class="bg-[#03160e]/95 p-4 rounded-3xl">
+                                        <p class="text-xs uppercase tracking-[0.3em] text-[#b8d9c0]">Venue</p>
+                                        <p class="mt-2 font-semibold">${event.venue}</p>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-3 gap-3 mt-5">
+                                    <div class="bg-[#0f3a24] p-4 rounded-3xl">
+                                        <p class="text-xs uppercase tracking-[0.3em] text-[#b8d9c0]">Slots</p>
+                                        <p class="mt-2 font-bold text-[#d1f7d1]">${registeredCount}/${event.capacity}</p>
+                                    </div>
+                                    <div class="bg-[#082014] p-4 rounded-3xl">
+                                        <p class="text-xs uppercase tracking-[0.3em] text-[#b8d9c0]">Waitlist</p>
+                                        <p class="mt-2 font-bold text-[#d1f7d1]">${waitlistedCount}</p>
+                                    </div>
+                                    <div class="bg-[#082014] p-4 rounded-3xl">
+                                        <p class="text-xs uppercase tracking-[0.3em] text-[#b8d9c0]">Attended</p>
+                                        <p class="mt-2 font-bold text-[#d1f7d1]">${attendedCount}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="p-6 border-l border-white/10">
+                                <div class="h-full flex flex-col justify-between">
+                                    <div class="space-y-3">
+                                        <img src="${event.poster || 'https://via.placeholder.com/380x220?text=No+Poster'}" alt="Event poster" class="rounded-3xl object-cover w-full h-52">
+                                        <div class="space-y-2">
+                                            <button onclick="editEvent('${event.id}')" class="w-full px-4 py-3 btn-primary rounded-3xl font-semibold hover:bg-[#0b2f18] transition">Edit Event</button>
+                                            <button onclick="deleteEvent('${event.id}')" class="w-full px-4 py-3 bg-red-600 text-white rounded-3xl font-semibold hover:bg-red-700 transition">Delete Event</button>
+                                            <button onclick="openAttendancePanel('${event.id}')" class="w-full px-4 py-3 btn-accent rounded-3xl font-semibold transition">Track Attendance</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function resetEventForm() {
+            editingEventId = '';
+            eventPosterData = '';
+            document.getElementById('event-form').reset();
+            document.getElementById('event-id').value = '';
+            document.getElementById('poster-preview').classList.add('hidden');
+            document.getElementById('poster-preview-img').src = '';
+            document.getElementById('event-save-button').innerText = 'Save Event';
+        }
+
+        function previewEventPoster(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = () => {
+                eventPosterData = reader.result;
+                document.getElementById('poster-preview-img').src = eventPosterData;
+                document.getElementById('poster-preview').classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function saveEvent(e) {
+            e.preventDefault();
+            const title = document.getElementById('event-title').value.trim();
+            const description = document.getElementById('event-description').value.trim();
+            const date = document.getElementById('event-date').value;
+            const time = document.getElementById('event-time').value;
+            const venue = document.getElementById('event-venue').value.trim();
+            const capacity = Number(document.getElementById('event-capacity').value);
+
+            if (!title || !description || !date || !time || !venue || !capacity) {
+                alert('Please fill all required fields.');
+                return;
+            }
+
+            const datetime = `${date}T${time}`;
+            const poster = eventPosterData || '';
+
+            if (editingEventId) {
+                const eventToUpdate = appData.events.find(ev => ev.id === editingEventId);
+                if (!eventToUpdate) return;
+                eventToUpdate.title = title;
+                eventToUpdate.description = description;
+                eventToUpdate.datetime = datetime;
+                eventToUpdate.venue = venue;
+                eventToUpdate.capacity = capacity;
+                if (poster) eventToUpdate.poster = poster;
+                addNotification(`Event updated: ${title}`, 'ALL', 'event');
+            } else {
+                appData.events.push({
+                    id: Date.now().toString(),
+                    title,
+                    description,
+                    datetime,
+                    venue,
+                    capacity,
+                    poster,
+                    registrations: [],
+                    reminderSent: false,
+                    certificateSent: false,
+                    createdAt: new Date().toISOString()
+                });
+                addNotification(`New event created: ${title}`, 'ALL', 'event');
+            }
+
+            saveAppData();
+            resetEventForm();
+            renderAdminEvents();
+            addNotification(`Event saved: ${title}`, 'ADMIN', 'success');
+        }
+
+        function editEvent(id) {
+            const event = appData.events.find(ev => ev.id === id);
+            if (!event) return;
+
+            editingEventId = id;
+            document.getElementById('event-id').value = id;
+            document.getElementById('event-title').value = event.title;
+            document.getElementById('event-description').value = event.description;
+            document.getElementById('event-date').value = event.datetime.split('T')[0];
+            document.getElementById('event-time').value = event.datetime.split('T')[1];
+            document.getElementById('event-venue').value = event.venue;
+            document.getElementById('event-capacity').value = event.capacity;
+            if (event.poster) {
+                document.getElementById('poster-preview-img').src = event.poster;
+                document.getElementById('poster-preview').classList.remove('hidden');
+                eventPosterData = event.poster;
+            } else {
+                document.getElementById('poster-preview').classList.add('hidden');
+            }
+            document.getElementById('event-save-button').innerText = 'Update Event';
+            switchTab('admin-events');
+        }
+
+        function deleteEvent(id) {
+            if (!confirm('Are you sure you want to delete this event?')) return;
+            const deleted = appData.events.find(ev => ev.id === id);
+            if (!deleted) return;
+            appData.events = appData.events.filter(ev => ev.id !== id);
+            saveAppData();
+            renderAdminEvents();
+            addNotification(`Event deleted: ${deleted.title}`, 'ALL', 'warning');
+        }
+
+        function openAttendancePanel(eventId) {
+            selectedAttendanceEventId = eventId;
+            const event = appData.events.find(ev => ev.id === eventId);
+            if (!event) return;
+
+            document.getElementById('attendance-event-name').innerText = event.title;
+            document.getElementById('attendance-panel').classList.remove('hidden-panel');
+            
+            // Stop any active scanner
+            stopQRScanner();
+            
+            // Reset scanner UI
+            document.getElementById('scan-result').classList.add('hidden');
+            document.getElementById('scan-status').classList.add('hidden');
+            
+            // Render attendance list with QR check-in support
+            renderAttendanceList(eventId);
+            
+            renderAdminEvents();
+        }
+
+        function closeAttendancePanel() {
+            selectedAttendanceEventId = '';
+            document.getElementById('attendance-panel').classList.add('hidden-panel');
+        }
+
+        function toggleAttendanceMark(eventId, userEmail, value) {
+            const event = appData.events.find(ev => ev.id === eventId);
+            if (!event) return;
+            const registration = event.registrations.find(r => r.userEmail === userEmail && !r.waitlisted);
+            if (registration) registration.attended = value;
+            saveAppData();
+        }
+
+        function saveAttendance() {
+            if (!selectedAttendanceEventId) return;
+            const event = appData.events.find(ev => ev.id === selectedAttendanceEventId);
+            if (!event) return;
+            saveAppData();
+            closeAttendancePanel();
+            addNotification(`Attendance updated for ${event.title}`, 'ALL', 'success');
+        }
+
+        function renderAdminReports() {
+            const totalEvents = appData.events.length;
+            const totalRegistrations = appData.events.reduce((sum, event) => sum + event.registrations.filter(r => !r.waitlisted).length, 0);
+            const totalAttended = appData.events.reduce((sum, event) => sum + event.registrations.filter(r => r.attended).length, 0);
+            const attendanceRate = totalRegistrations ? Math.round((totalAttended / totalRegistrations) * 100) : 0;
+
+            document.getElementById('report-events-count').innerText = totalEvents;
+            document.getElementById('report-registered-count').innerText = totalRegistrations;
+            document.getElementById('report-attendance-rate').innerText = `${attendanceRate}%`;
+
+            const reportContainer = document.getElementById('report-event-details');
+            reportContainer.innerHTML = appData.events.map(event => {
+                const registeredCount = event.registrations.filter(r => !r.waitlisted).length;
+                const attendedCount = event.registrations.filter(r => r.attended).length;
+                const waitlistCount = event.registrations.filter(r => r.waitlisted).length;
+                const studentList = event.registrations
+                    .filter(r => !r.waitlisted)
+                    .map(r => findUser(r.userEmail)?.name || r.userEmail)
+                    .join(', ') || 'No registered students yet.';
+                return `
+                    <div class="bg-[#04140d]/95 p-6 rounded-3xl border border-white/10">
+                        <h4 class="text-lg font-semibold text-[#8bcf96]">${event.title}</h4>
+                        <p class="text-[#b8d9c0] mt-2">${formatEventDate(event.datetime)} • ${event.venue}</p>
+                        <div class="grid md:grid-cols-3 gap-4 mt-4">
+                            <div class="bg-[#031710]/95 p-4 rounded-3xl">
+                                <p class="text-xs uppercase text-[#b8d9c0]">Registered</p>
+                                <p class="text-2xl font-bold text-[#d1f7d1]">${registeredCount}</p>
+                            </div>
+                            <div class="bg-[#031710]/95 p-4 rounded-3xl">
+                                <p class="text-xs uppercase text-[#b8d9c0]">Attended</p>
+                                <p class="text-2xl font-bold text-[#d1f7d1]">${attendedCount}</p>
+                            </div>
+                            <div class="bg-[#031710]/95 p-4 rounded-3xl">
+                                <p class="text-xs uppercase text-[#b8d9c0]">Waitlist</p>
+                                <p class="text-2xl font-bold text-[#d1f7d1]">${waitlistCount}</p>
+                            </div>
+                        </div>
+                        <p class="text-[#b8d9c0] mt-4"><span class="font-semibold">Participants:</span> ${studentList}</p>
+                    </div>
+                `;
+            }).join('') || '<p class="text-[#b8d9c0]">No event data available.</p>';
+        }
+
+        // QR Scanner Page Functions
+        let standaloneHtml5QrCode = null;
+        let scannedStudentsSet = new Set();
+
+        function renderAdminCertificates() {
+            const eventSelect = document.getElementById('certificate-event-select');
+            if (eventSelect) {
+                eventSelect.innerHTML = '<option value="">Select an event...</option>' +
+                    appData.events.map(event => `<option value="${event.id}">${event.title}</option>`).join('');
+            }
+
+            const studentList = document.getElementById('certificate-student-list');
+            if (studentList) {
+                studentList.innerHTML = '<p class="text-[#b8d9c0] text-sm">Select an event to view attended students.</p>';
+            }
+
+            const detailsDiv = document.getElementById('certificate-event-details');
+            if (detailsDiv) {
+                detailsDiv.classList.add('hidden');
+            }
+        }
+
+        function renderAdminQRScanner() {
+            const eventSelect = document.getElementById('scanner-event-select');
+            if (eventSelect) {
+                eventSelect.innerHTML = '<option value="">Select an event...</option>' +
+                    appData.events.map(event => `<option value="${event.id}">${event.title}</option>`).join('');
+            }
+
+            const tbody = document.getElementById('attendance-list-body');
+            if (tbody) {
+                tbody.innerHTML = '<tr><td colspan="3" class="p-4 text-[#b8d9c0]">Select an event to view check-in attendance.</td></tr>';
+            }
+
+            const detailsDiv = document.getElementById('scanner-event-details');
+            if (detailsDiv) {
+                detailsDiv.classList.add('hidden');
+            }
+        }
+
+        function loadCertificateEventDetails() {
+            const eventId = document.getElementById('certificate-event-select').value;
+            const detailsDiv = document.getElementById('certificate-event-details');
+            const studentList = document.getElementById('certificate-student-list');
+
+            if (!eventId) {
+                if (detailsDiv) detailsDiv.classList.add('hidden');
+                if (studentList) studentList.innerHTML = '<p class="text-[#b8d9c0] text-sm">Select an event to view attended students.</p>';
+                return;
+            }
+
+            const event = appData.events.find(ev => ev.id === eventId);
+            if (!event) return;
+
+            document.getElementById('certificate-selected-event-name').innerText = event.title;
+            document.getElementById('certificate-selected-event-date').innerText = formatEventDate(event.datetime);
+            document.getElementById('certificate-attended-count').innerText = event.registrations.filter(r => r.attended && !r.waitlisted).length;
+            if (detailsDiv) detailsDiv.classList.remove('hidden');
+            renderAttendedStudentsList(eventId);
+        }
+
+        function loadScannerEventDetails() {
+            const eventId = document.getElementById('scanner-event-select').value;
+            const detailsDiv = document.getElementById('scanner-event-details');
+
+            if (!eventId) {
+                if (detailsDiv) detailsDiv.classList.add('hidden');
+                renderAttendanceList('');
+                return;
+            }
+
+            const event = appData.events.find(ev => ev.id === eventId);
+            if (!event) return;
+
+            document.getElementById('scanner-selected-event-name').innerText = event.title;
+            document.getElementById('scanner-selected-event-date').innerText = formatEventDate(event.datetime);
+            document.getElementById('scanner-registered-count').innerText = event.registrations.filter(r => !r.waitlisted).length;
+            if (detailsDiv) detailsDiv.classList.remove('hidden');
+            renderAttendanceList(eventId);
+        }
+
+        function renderAttendedStudentsList(eventId) {
+            const container = document.getElementById('certificate-student-list');
+            if (!container) return;
+
+            const event = appData.events.find(ev => ev.id === eventId);
+            if (!event) {
+                container.innerHTML = '<p class="text-[#b8d9c0] text-sm">Event not found.</p>';
+                return;
+            }
+
+            const attended = event.registrations.filter(r => r.attended && !r.waitlisted);
+            if (!attended.length) {
+                container.innerHTML = '<p class="text-[#b8d9c0] text-sm">No students have attended this event yet.</p>';
+                return;
+            }
+
+            container.innerHTML = attended.map(reg => {
+                const user = findUser(reg.userEmail);
+                const name = user?.name || reg.userEmail;
+                const attendedText = reg.attendedAt ? `Checked in ${formatEventDate(reg.attendedAt)}` : 'Attendance confirmed';
+                return `
+                    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 bg-[#02140c]/95 p-4 rounded-3xl border border-white/10">
+                        <div>
+                            <p class="text-[#d1f7d1] font-semibold">${name}</p>
+                            <p class="text-[#b8d9c0] text-sm">${reg.userEmail}</p>
+                            <p class="text-[#8bcf96] text-xs mt-1">${attendedText}</p>
+                        </div>
+                        <button onclick="sendCertificate('${eventId}', '${reg.userEmail}')" class="px-4 py-3 btn-accent rounded-3xl text-sm font-semibold transition">
+                            <i class="fa-solid fa-paper-plane mr-2"></i>Send via Gmail
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function sendCertificatesForEvent() {
+            const eventId = document.getElementById('certificate-event-select').value;
+            if (!eventId) {
+                alert('Please select an event first.');
+                return;
+            }
+
+            const event = appData.events.find(ev => ev.id === eventId);
+            if (!event) {
+                alert('Event not found.');
+                return;
+            }
+
+            const attended = event.registrations.filter(r => r.attended && !r.waitlisted);
+            if (!attended.length) {
+                alert('No attended students found for this event.');
+                return;
+            }
+
+            if (!confirm(`Send certificates to ${attended.length} attended student(s) via Gmail?`)) {
+                return;
+            }
+
+            attended.forEach((reg, index) => {
+                const user = findUser(reg.userEmail);
+                if (!user) return;
+                setTimeout(() => sendCertificate(eventId, user.email), index * 500);
+            });
+        }
+
+        function sendCertificate(eventId, userEmail) {
+            const event = appData.events.find(ev => ev.id === eventId);
+            if (!event) {
+                alert('Event not found.');
+                return;
+            }
+            const user = findUser(userEmail);
+            if (!user) {
+                alert('Student not found for ' + userEmail);
+                return;
+            }
+
+            const pdfString = generateCertificate(event, user);
+            const blob = new Blob([pdfString], { type: 'application/pdf' });
+            const url = URL.createObjectURL(blob);
+            const fileName = `${event.title.replace(/\s+/g, '_')}-${user.name.replace(/\s+/g, '_')}-Certificate.pdf`;
+            const downloadLink = document.createElement('a');
+            downloadLink.href = url;
+            downloadLink.download = fileName;
+            downloadLink.click();
+            setTimeout(() => URL.revokeObjectURL(url), 10000);
+
+            const subject = encodeURIComponent(`Certificate of Attendance: ${event.title}`);
+            const body = encodeURIComponent(`Hello ${user.name},\n\nCongratulations on attending \"${event.title}\" on ${formatEventDate(event.datetime)}.\n\nI have generated your certificate. If the PDF attachment does not appear automatically, please attach the downloaded file to this email before sending.\n\nBest regards,\nColegio de Montalban EventLink Admin`);
+            const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(user.email)}&su=${subject}&body=${body}`;
+            window.open(gmailUrl, '_blank');
+        }
+
+        async function startStandaloneScanner() {
+            const readerDiv = document.getElementById('standalone-qr-reader');
+            const statusDiv = document.getElementById('standalone-scan-status');
+            const startBtn = document.getElementById('start-standalone-scan-btn');
+            const stopBtn = document.getElementById('stop-standalone-scan-btn');
+            
+            // Clear previous scanned students when starting new scan
+            scannedStudentsSet = new Set();
+            const eventId = document.getElementById('scanner-event-select').value;
+            if (eventId) renderAttendanceList(eventId);
+            
+            startBtn.classList.add('hidden');
+            stopBtn.classList.remove('hidden');
+            statusDiv.classList.remove('hidden');
+            document.getElementById('standalone-scan-status-text').innerText = 'Initializing camera...';
+            
+            try {
+                standaloneHtml5QrCode = new Html5Qrcode('standalone-qr-reader');
+                
+                await standaloneHtml5QrCode.start(
+                    { facingMode: 'environment' },
+                    {
+                        fps: 10,
+                        qrbox: { width: 250, height: 250 },
+                        aspectRatio: 1.0
+                    },
+                    onStandaloneScanSuccess,
+                    onStandaloneScanFailure
+                );
+                
+                document.getElementById('standalone-scan-status-text').innerText = 'Scanner active - point camera at QR code';
+            } catch (err) {
+                console.error('Scanner error:', err);
+                showStandaloneScanResult('error', 'Failed to start camera: ' + err.message);
+                stopStandaloneScanner();
+            }
+        }
+
+        async function stopStandaloneScanner() {
+            const startBtn = document.getElementById('start-standalone-scan-btn');
+            const stopBtn = document.getElementById('stop-standalone-scan-btn');
+            const statusDiv = document.getElementById('standalone-scan-status');
+            
+            startBtn.classList.remove('hidden');
+            stopBtn.classList.add('hidden');
+            statusDiv.classList.add('hidden');
+            
+            if (standaloneHtml5QrCode) {
+                try {
+                    await standaloneHtml5QrCode.stop();
+                    standaloneHtml5QrCode = null;
+                } catch (err) {
+                    console.error('Error stopping scanner:', err);
+                }
+            }
+        }
+
+        function onStandaloneScanSuccess(decodedText) {
+            try {
+                const qrData = JSON.parse(decodedText);
+                const eventId = document.getElementById('scanner-event-select').value;
+                
+                if (!eventId) {
+                    showStandaloneScanResult('warning', 'Please select an event first');
+                    return;
+                }
+                
+                // Process the scanned QR code
+                processScannedQR(qrData, eventId);
+            } catch (err) {
+                // Try to process as plain text (fallback)
+                processScannedQR({ app: 'EventLink CDM', email: decodedText, name: 'Unknown' }, document.getElementById('scanner-event-select').value);
+            }
+        }
+
+        function onStandaloneScanFailure(error) {
+            // Silent failure - scanner continues
+        }
+
+        function processScannedQR(qrData, eventId) {
+            const event = appData.events.find(ev => ev.id === eventId);
+            if (!event) return;
+            
+            let userEmail = qrData.userEmail || qrData.email;
+            let userName = qrData.userName || qrData.name || qrData.id;
+            
+            if (!userEmail) {
+                showStandaloneScanResult('error', 'Invalid QR code format');
+                return;
+            }
+            
+            // Check if already scanned
+            const scanKey = `${eventId}-${userEmail}`;
+            if (scannedStudentsSet.has(scanKey)) {
+                showStandaloneScanResult('warning', `${userName} already checked in`);
+                return;
+            }
+            
+            // Find user in system
+            const user = findUser(userEmail);
+            if (!user) {
+                showStandaloneScanResult('error', `User not found: ${userEmail}`);
+                return;
+            }
+            
+            // Check if registered for this event
+            const registration = event.registrations.find(r => r.userEmail === userEmail && !r.waitlisted);
+            if (!registration) {
+                showStandaloneScanResult('error', `${userName} is not registered for ${event.title}`);
+                return;
+            }
+            
+            // Mark attendance
+            registration.attended = true;
+            scannedStudentsSet.add(scanKey);
+            saveAppData();
+            
+            showStandaloneScanResult('success', `${userName} checked in for ${event.title}`);
+            renderAttendanceList(eventId);
+        }
+
+        function showStandaloneScanResult(type, message) {
+            const resultDiv = document.getElementById('standalone-scan-result');
+            const contentDiv = document.getElementById('standalone-scan-result-content');
+            const textP = document.getElementById('standalone-scan-result-text');
+            
+            resultDiv.classList.remove('hidden');
+            
+            const colors = {
+                success: 'bg-green-600/20 border-green-500/50 text-green-400',
+                error: 'bg-red-600/20 border-red-500/50 text-red-400',
+                warning: 'bg-orange-600/20 border-orange-500/50 text-orange-400'
+            };
+            
+            contentDiv.className = `p-4 rounded-2xl ${colors[type] || colors.warning}`;
+            textP.innerText = message;
+            
+            // Auto-hide after 5 seconds
+            setTimeout(() => {
+                resultDiv.classList.add('hidden');
+            }, 5000);
+        }
+
+        function renderScannedStudentsList() {
+            const eventId = document.getElementById('scanner-event-select').value;
+            const container = document.getElementById('scanned-students-list');
+            if (!container) return;
+            
+            if (!eventId) {
+                container.innerHTML = '<p class="text-[#b8d9c0] text-sm">Select an event to see scanned students.</p>';
+                return;
+            }
+            
+            const event = appData.events.find(ev => ev.id === eventId);
+            if (!event) return;
+            
+            const scanned = event.registrations.filter(r => r.attended);
+            
+            if (scanned.length === 0) {
+                container.innerHTML = '<p class="text-[#b8d9c0] text-sm">No students scanned yet.</p>';
+                return;
+            }
+            
+            container.innerHTML = scanned.map(r => {
+                const user = findUser(r.userEmail);
+                return `
+                    <div class="flex items-center justify-between bg-[#02140c]/95 p-3 rounded-2xl border border-white/10">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 bg-green-600 rounded-full flex items-center justify-center">
+                                <i class="fa-solid fa-check text-white text-xs"></i>
+                            </div>
+                            <div>
+                                <p class="text-[#d1f7d1] font-semibold">${user?.name || r.userEmail}</p>
+                                <p class="text-[#b8d9c0] text-xs">${r.userEmail}</p>
+                            </div>
+                        </div>
+                        <span class="text-green-400 text-sm"><i class="fa-solid fa-check-circle"></i> Checked In</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function generateEventQR() {
+            const eventId = document.getElementById('qr-generator-event-select').value;
+            const displayDiv = document.getElementById('generated-qr-display');
+            const container = document.getElementById('qr-code-container');
+            
+            if (!eventId) {
+                displayDiv.classList.add('hidden');
+                return;
+            }
+            
+            const event = appData.events.find(ev => ev.id === eventId);
+            if (!event) return;
+            
+            // Generate QR data for event
+            const qrData = JSON.stringify({
+                app: 'EventLink CDM',
+                type: 'EVENT_PASS',
+                eventId: event.id,
+                eventTitle: event.title,
+                eventDate: event.datetime,
+                venue: event.venue,
+                capacity: event.capacity,
+                generatedAt: new Date().toISOString()
+            });
+            
+            displayDiv.classList.remove('hidden');
+            document.getElementById('qr-event-title').innerText = event.title;
+            container.innerHTML = '';
+            
+            try {
+                const canvas = document.createElement('canvas');
+                const writer = new ZXing.BrowserMultiFormatWriter();
+                writer.writeToCanvas(canvas, qrData, {
+                    width: 200,
+                    height: 200,
+                    margin: 2,
+                    background: '#ffffff',
+                    color: '#000000'
+                });
+                container.appendChild(canvas);
+            } catch (error) {
+                console.error('QR generation error:', error);
+                container.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(qrData)}" alt="Event QR Code" class="w-48 h-48">`;
+            }
+        }
+
+        function downloadGeneratedQR() {
+            const eventId = document.getElementById('qr-generator-event-select').value;
+            const event = appData.events.find(ev => ev.id === eventId);
+            if (!event) return;
+            
+            const canvas = document.querySelector('#qr-code-container canvas');
+            if (canvas) {
+                const link = document.createElement('a');
+                link.href = canvas.toDataURL('image/png');
+                link.download = `${event.title.replace(/\s+/g, '_')}_QR.png`;
+                link.click();
+            } else {
+                // Fallback for img element
+                const img = document.querySelector('#qr-code-container img');
+                if (img) {
+                    const link = document.createElement('a');
+                    link.href = img.src;
+                    link.download = `${event.title.replace(/\s+/g, '_')}_QR.png`;
+                    link.click();
+                }
+            }
+        }
+
+        // Student QR Scanner Functions
+        let studentHtml5QrCode = null;
+
+        function renderStudentQRScanner() {
+            // Populate event dropdown
+            const manualSelect = document.getElementById('student-manual-event-select');
+            if (manualSelect) {
+                manualSelect.innerHTML = '<option value="">Select an event...</option>' + 
+                    appData.events.map(event => `<option value="${event.id}">${event.title}</option>`).join('');
+            }
+            
+            // Render student's event passes
+            renderStudentMyPasses();
+            
+            // Render check-in QR
+            renderStudentCheckinQR();
+        }
+
+        function renderStudentMyPasses() {
+            const container = document.getElementById('student-my-passes');
+            if (!container) return;
+            
+            const myRegistrations = appData.events
+                .filter(event => event.registrations.some(r => r.userEmail === currentUser.email && !r.waitlisted))
+                .map(event => {
+                    const registration = event.registrations.find(r => r.userEmail === currentUser.email && !r.waitlisted);
+                    return { event, registration };
+                });
+            
+            if (myRegistrations.length === 0) {
+                container.innerHTML = '<p class="text-[#b8d9c0] text-sm">No event registrations yet.</p>';
+                return;
+            }
+            
+            container.innerHTML = myRegistrations.map(({ event, registration }) => `
+                <div class="bg-[#02140c]/95 p-4 rounded-2xl border border-white/10">
+                    <div class="flex items-start justify-between">
+                        <div class="flex-1">
+                            <h4 class="text-[#d1f7d1] font-semibold">${event.title}</h4>
+                            <p class="text-[#b8d9c0] text-xs mt-1">${formatEventDate(event.datetime)}</p>
+                            <p class="text-[#b8d9c0] text-xs">${event.venue}</p>
+                            <span class="inline-block mt-2 px-2 py-1 bg-green-600/20 text-green-400 text-xs rounded-full">
+                                <i class="fa-solid fa-check-circle mr-1"></i>Registered
+                            </span>
+                        </div>
+                        <button onclick="showStudentEventQR('${event.id}')" class="ml-2 px-3 py-2 btn-accent rounded-xl text-xs font-semibold">
+                            <i class="fa-solid fa-qrcode"></i> Show QR
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderStudentCheckinQR() {
+            const container = document.getElementById('student-checkin-qr');
+            if (!container) return;
+            
+            const myRegistrations = appData.events
+                .filter(event => event.registrations.some(r => r.userEmail === currentUser.email && !r.waitlisted));
+            
+            if (myRegistrations.length === 0) {
+                container.innerHTML = '<p class="text-[#b8d9c0] text-sm">Register for an event to see your check-in QR</p>';
+                return;
+            }
+            
+            // Show QR for most recent registration
+            const latestEvent = myRegistrations[0];
+            const qrData = JSON.stringify({
+                app: 'EventLink CDM',
+                type: 'EVENT_PASS',
+                eventId: latestEvent.id,
+                eventTitle: latestEvent.title,
+                userId: currentUser.id,
+                userName: currentUser.name,
+                userEmail: currentUser.email,
+                registeredAt: new Date().toISOString()
+            });
+            
+            container.innerHTML = '';
+            
+            try {
+                const canvas = document.createElement('canvas');
+                const writer = new ZXing.BrowserMultiFormatWriter();
+                writer.writeToCanvas(canvas, qrData, {
+                    width: 180,
+                    height: 180,
+                    margin: 2,
+                    background: '#ffffff',
+                    color: '#000000'
+                });
+                canvas.className = 'w-44 h-44 rounded-2xl';
+                container.appendChild(canvas);
+            } catch (error) {
+                console.error('QR generation error:', error);
+                container.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(qrData)}" alt="Check-in QR" class="w-44 h-44 rounded-2xl">`;
+            }
+            
+            container.innerHTML += `<p class="text-[#d1f7d1] text-sm mt-3 text-center">${latestEvent.title}</p>`;
+        }
+
+        function showStudentEventQR(eventId) {
+            const event = appData.events.find(ev => ev.id === eventId);
+            if (!event) return;
+            
+            const qrData = JSON.stringify({
+                app: 'EventLink CDM',
+                type: 'EVENT_PASS',
+                eventId: event.id,
+                eventTitle: event.title,
+                userId: currentUser.id,
+                userName: currentUser.name,
+                userEmail: currentUser.email,
+                registeredAt: new Date().toISOString()
+            });
+            
+            let qrImageUrl = '';
+            try {
+                const canvas = document.createElement('canvas');
+                const writer = new ZXing.BrowserMultiFormatWriter();
+                writer.writeToCanvas(canvas, qrData, {
+                    width: 250,
+                    height: 250,
+                    margin: 2,
+                    background: '#ffffff',
+                    color: '#000000'
+                });
+                qrImageUrl = canvas.toDataURL('image/png');
+            } catch (error) {
+                console.error('QR generation error:', error);
+                qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(qrData)}`;
+            }
+            
+            const modal = document.createElement('div');
+            modal.id = 'student-event-qr-modal';
+            modal.className = 'fixed inset-0 flex items-center justify-center p-4 z-[100] bg-black/80';
+            modal.innerHTML = `
+                <div class="bg-[#04140d]/95 p-8 md:p-10 rounded-[2.5rem] w-full max-w-sm shadow-2xl relative border border-white/10 text-center">
+                    <button onclick="closeStudentEventQRModal()" class="absolute top-6 right-8 text-[#b8d9c0] hover:text-white transition">
+                        <i class="fa-solid fa-xmark text-xl"></i>
+                    </button>
+                    <h3 class="text-xl font-black text-[#8bcf96] mb-2">${event.title}</h3>
+                    <p class="text-[#b8d9c0] text-sm mb-4">Show this QR at the event entrance</p>
+                    <div class="bg-white p-4 rounded-3xl inline-block mb-4">
+                        <img src="${qrImageUrl}" alt="Event QR Code" class="w-56 h-56">
+                    </div>
+                    <p class="text-[#b8d9c0] text-xs">Your Name: ${currentUser.name}</p>
+                    <p class="text-[#b8d9c0] text-xs">Date: ${formatEventDate(event.datetime)}</p>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        function closeStudentEventQRModal() {
+            const modal = document.getElementById('student-event-qr-modal');
+            if (modal) modal.remove();
+        }
+
+        async function startStudentScanner() {
+            const readerDiv = document.getElementById('student-qr-reader');
+            const statusDiv = document.getElementById('student-scan-status');
+            const startBtn = document.getElementById('start-student-scan-btn');
+            const stopBtn = document.getElementById('stop-student-scan-btn');
+            
+            startBtn.classList.add('hidden');
+            stopBtn.classList.remove('hidden');
+            statusDiv.classList.remove('hidden');
+            document.getElementById('student-scan-status-text').innerText = 'Initializing camera...';
+            
+            try {
+                studentHtml5QrCode = new Html5Qrcode('student-qr-reader');
+                
+                await studentHtml5QrCode.start(
+                    { facingMode: 'environment' },
+                    {
+                        fps: 10,
+                        qrbox: { width: 250, height: 250 },
+                        aspectRatio: 1.0
+                    },
+                    onStudentScanSuccess,
+                    onStudentScanFailure
+                );
+                
+                document.getElementById('student-scan-status-text').innerText = 'Scanner active - point camera at event QR code';
+            } catch (err) {
+                console.error('Scanner error:', err);
+                showStudentScanResult('error', 'Failed to start camera: ' + err.message);
+                stopStudentScanner();
+            }
+        }
+
+        async function stopStudentScanner() {
+            const startBtn = document.getElementById('start-student-scan-btn');
+            const stopBtn = document.getElementById('stop-student-scan-btn');
+            const statusDiv = document.getElementById('student-scan-status');
+            
+            startBtn.classList.remove('hidden');
+            stopBtn.classList.add('hidden');
+            statusDiv.classList.add('hidden');
+            
+            if (studentHtml5QrCode) {
+                try {
+                    await studentHtml5QrCode.stop();
+                    studentHtml5QrCode = null;
+                } catch (err) {
+                    console.error('Error stopping scanner:', err);
+                }
+            }
+        }
+
+        function onStudentScanSuccess(decodedText) {
+            try {
+                const qrData = JSON.parse(decodedText);
+                
+                // Check if this is an event QR code
+                if (qrData.type !== 'EVENT_PASS' || !qrData.eventId) {
+                    showStudentScanResult('error', 'Invalid event QR code');
+                    return;
+                }
+                
+                // Register for the event
+                registerForEventFromQR(qrData);
+            } catch (err) {
+                showStudentScanResult('error', 'Invalid QR code format');
+            }
+        }
+
+        function onStudentScanFailure(error) {
+            // Silent failure - scanner continues
+        }
+
+        function registerForEventFromQR(qrData) {
+            const event = appData.events.find(ev => ev.id === qrData.eventId);
+            if (!event) {
+                showStudentScanResult('error', 'Event not found');
+                return;
+            }
+            
+            // Check if already registered
+            const alreadyRegistered = event.registrations.some(r => r.userEmail === currentUser.email);
+            if (alreadyRegistered) {
+                showStudentScanResult('warning', `You are already registered for ${event.title}`);
+                return;
+            }
+            
+            const registeredCount = event.registrations.filter(r => !r.waitlisted).length;
+            
+            if (registeredCount < event.capacity) {
+                event.registrations.push({
+                    userEmail: currentUser.email,
+                    waitlisted: false,
+                    attended: false,
+                    registeredAt: new Date().toISOString()
+                });
+                saveAppData();
+                showStudentScanResult('success', `Successfully registered for ${event.title}!`);
+                renderStudentMyPasses();
+                renderStudentCheckinQR();
+            } else {
+                event.registrations.push({
+                    userEmail: currentUser.email,
+                    waitlisted: true,
+                    attended: false,
+                    registeredAt: new Date().toISOString()
+                });
+                saveAppData();
+                showStudentScanResult('warning', `Event is full. You've been added to the waitlist for ${event.title}`);
+            }
+        }
+
+        function showStudentScanResult(type, message) {
+            const resultDiv = document.getElementById('student-scan-result');
+            const contentDiv = document.getElementById('student-scan-result-content');
+            const textP = document.getElementById('student-scan-result-text');
+            
+            resultDiv.classList.remove('hidden');
+            
+            const colors = {
+                success: 'bg-green-600/20 border-green-500/50 text-green-400',
+                error: 'bg-red-600/20 border-red-500/50 text-red-400',
+                warning: 'bg-orange-600/20 border-orange-500/50 text-orange-400'
+            };
+            
+            contentDiv.className = `p-4 rounded-2xl ${colors[type] || colors.warning}`;
+            textP.innerText = message;
+            
+            // Auto-hide after 5 seconds
+            setTimeout(() => {
+                resultDiv.classList.add('hidden');
+            }, 5000);
+        }
+
+        function manualRegisterEvent() {
+            const eventId = document.getElementById('student-manual-event-select').value;
+            if (!eventId) return;
+            
+            const event = appData.events.find(ev => ev.id === eventId);
+            if (!event) return;
+            
+            const alreadyRegistered = event.registrations.some(r => r.userEmail === currentUser.email);
+            if (alreadyRegistered) {
+                alert('You are already registered for this event.');
+                return;
+            }
+            
+            const registeredCount = event.registrations.filter(r => !r.waitlisted).length;
+            
+            if (registeredCount < event.capacity) {
+                event.registrations.push({
+                    userEmail: currentUser.email,
+                    waitlisted: false,
+                    attended: false,
+                    registeredAt: new Date().toISOString()
+                });
+                saveAppData();
+                showRegistrationQR(event, currentUser);
+                renderStudentMyPasses();
+                renderStudentCheckinQR();
+            } else {
+                event.registrations.push({
+                    userEmail: currentUser.email,
+                    waitlisted: true,
+                    attended: false,
+                    registeredAt: new Date().toISOString()
+                });
+                saveAppData();
+                alert(`Event is full. You've been added to the waitlist for ${event.title}.`);
+            }
+            
+            // Reset select
+            document.getElementById('student-manual-event-select').value = '';
+        }
+
+        function renderStudentHome() {
+            document.getElementById('student-welcome-heading').innerText = `Welcome back, ${currentUser.name}!`;
+            document.getElementById('student-name-card').innerText = currentUser.name;
+            document.getElementById('student-email-card').innerText = currentUser.email;
+            
+            // Generate QR code using ZXing library
+            generateStudentQR(currentUser);
+
+            const upcomingCount = appData.events.filter(event => new Date(event.datetime) > new Date()).length;
+            const registeredCount = appData.events.reduce((sum, event) => {
+                return sum + event.registrations.filter(r => r.userEmail === currentUser.email && !r.waitlisted).length;
+            }, 0);
+
+            document.getElementById('student-upcoming-count').innerText = upcomingCount;
+            document.getElementById('student-registered-count').innerText = registeredCount;
+
+            const notifications = appData.notifications
+                .filter(note => note.for === 'ALL' || note.for === currentUser.email)
+                .slice(0, 5);
+
+            const container = document.getElementById('student-notifications-list');
+            container.innerHTML = notifications.length
+                ? notifications.map(note => `
+                    <div class="bg-[#02140c]/95 p-4 rounded-3xl border border-white/10">
+                        <p class="text-xs uppercase tracking-[0.3em] text-[#b8d9c0]">${note.type.toUpperCase()} • ${new Date(note.timestamp).toLocaleString()}</p>
+                        <p class="mt-2 text-[#d1f7d1]">${note.message}</p>
+                    </div>
+                `).join('')
+                : '<p class="text-[#b8d9c0]">No notifications yet.</p>';
+        }
+
+        function renderStudentEvents() {
+            const query = document.getElementById('student-event-search').value.trim().toLowerCase();
+            const list = document.getElementById('student-events-list');
+
+            const filtered = appData.events
+                .filter(event => !query
+                    || event.title.toLowerCase().includes(query)
+                    || event.description.toLowerCase().includes(query)
+                    || event.venue.toLowerCase().includes(query));
+
+            if (!filtered.length) {
+                list.innerHTML = '<div class="bg-[#02140c]/95 p-8 rounded-3xl border border-white/10 text-[#b8d9c0]">No events match your search.</div>';
+                return;
+            }
+
+            list.innerHTML = filtered.map(event => {
+                const registered = event.registrations.some(r => r.userEmail === currentUser.email && !r.waitlisted);
+                const waitlisted = event.registrations.some(r => r.userEmail === currentUser.email && r.waitlisted);
+                const registeredCount = event.registrations.filter(r => !r.waitlisted).length;
+                const seatsLeft = Math.max(event.capacity - registeredCount, 0);
+                const isPast = new Date(event.datetime) < new Date();
+                const attended = event.registrations.some(r => r.userEmail === currentUser.email && r.attended);
+
+                let actionButton = '';
+                if (registered) {
+                    actionButton = `<button onclick="cancelEventRegistration('${event.id}')" class="w-full px-4 py-3 bg-red-600 text-white rounded-3xl font-semibold hover:bg-red-700 transition">Cancel Registration</button>`;
+                } else if (waitlisted) {
+                    actionButton = `<button onclick="cancelEventRegistration('${event.id}')" class="w-full px-4 py-3 bg-orange-500 text-white rounded-3xl font-semibold hover:bg-orange-600 transition">Leave Waitlist</button>`;
+                } else if (isPast) {
+                    actionButton = `<span class="inline-flex px-4 py-3 bg-white/10 text-[#b8d9c0] rounded-3xl">Event closed</span>`;
+                } else {
+                    actionButton = seatsLeft > 0
+                        ? `<button onclick="registerForEvent('${event.id}')" class="w-full px-4 py-3 btn-primary rounded-3xl font-semibold hover:bg-[#0b2f18] transition">Register Now</button>`
+                        : `<button onclick="joinEventWaitlist('${event.id}')" class="w-full px-4 py-3 bg-orange-500 text-white rounded-3xl font-semibold hover:bg-orange-600 transition">Join Waitlist</button>`;
+                }
+
+                const certificateButton = attended && isPast
+                    ? `<button onclick="downloadCertificate('${event.id}')" class="w-full px-4 py-3 btn-accent rounded-3xl font-semibold transition">Download Certificate</button>`
+                    : '';
+
+                return `
+                    <div class="bg-[#02140c]/95 rounded-3xl border border-white/10 grid lg:grid-cols-[1fr_0.9fr] gap-6 overflow-hidden shadow-sm">
+                        <img src="${event.poster || 'https://via.placeholder.com/480x320?text=Event+Poster'}" alt="Event poster" class="object-cover h-full w-full lg:h-auto lg:w-full">
+                        <div class="p-6 flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between gap-3">
+                                    <h3 class="text-2xl font-bold text-[#8bcf96]">${event.title}</h3>
+                                    <button onclick="shareEvent('${event.id}')" class="text-[#8bcf96] hover:text-white" title="Share Event">
+                                        <i class="fa-solid fa-share-nodes"></i>
+                                    </button>
+                                </div>
+                                <p class="text-[#b8d9c0] mt-3">${event.description}</p>
+                                <div class="grid sm:grid-cols-2 gap-3 mt-5">
+                                    <div class="bg-[#03160e]/95 p-4 rounded-3xl">
+                                        <p class="text-xs uppercase tracking-[0.3em] text-[#b8d9c0]">When</p>
+                                        <p class="mt-2 font-semibold">${formatEventDate(event.datetime)}</p>
+                                    </div>
+                                    <div class="bg-[#03160e]/95 p-4 rounded-3xl">
+                                        <p class="text-xs uppercase tracking-[0.3em] text-[#b8d9c0]">Where</p>
+                                        <p class="mt-2 font-semibold">${event.venue}</p>
+                                    </div>
+                                </div>
+                                <div class="grid sm:grid-cols-2 gap-3 mt-5">
+                                    <div class="bg-[#03160e]/95 p-4 rounded-3xl">
+                                        <p class="text-xs uppercase tracking-[0.3em] text-[#b8d9c0]">Seats left</p>
+                                        <p class="mt-2 font-semibold">${seatsLeft}</p>
+                                    </div>
+                                    <div class="bg-[#03160e]/95 p-4 rounded-3xl">
+                                        <p class="text-xs uppercase tracking-[0.3em] text-[#b8d9c0]">Status</p>
+                                        <p class="mt-2 font-semibold">${registered ? 'Registered' : waitlisted ? 'Waitlisted' : 'Open'}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="space-y-3 mt-6">
+                                ${actionButton}
+                                ${certificateButton}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function registerForEvent(eventId) {
+            const event = appData.events.find(ev => ev.id === eventId);
+            if (!event) return;
+
+            const registeredCount = event.registrations.filter(r => !r.waitlisted).length;
+            const already = event.registrations.some(r => r.userEmail === currentUser.email);
+            if (already) {
+                alert('You already have a registration record for this event.');
+                return;
+            }
+
+            if (registeredCount < event.capacity) {
+                event.registrations.push({
+                    userEmail: currentUser.email,
+                    waitlisted: false,
+                    attended: false,
+                    registeredAt: new Date().toISOString()
+                });
+                addNotification(`Registration confirmed for ${event.title}.`, currentUser.email, 'success');
+                addNotification(`${currentUser.name} registered for ${event.title}.`, 'ADMIN', 'info');
+                
+                // Show registration success with QR code
+                showRegistrationQR(event, currentUser);
+            } else {
+                event.registrations.push({
+                    userEmail: currentUser.email,
+                    waitlisted: true,
+                    attended: false,
+                    registeredAt: new Date().toISOString()
+                });
+                addNotification(`You were added to the waitlist for ${event.title}.`, currentUser.email, 'warning');
+            }
+
+            saveAppData();
+            renderStudentEvents();
+            renderStudentHome();
+        }
+
+        // Show QR code after successful event registration
+        async function showRegistrationQR(event, user) {
+            const qrData = JSON.stringify({
+                app: 'EventLink CDM',
+                type: 'EVENT_PASS',
+                eventId: event.id,
+                eventTitle: event.title,
+                userId: user.id,
+                userName: user.name,
+                userEmail: user.email,
+                registeredAt: new Date().toISOString()
+            });
+
+            let qrImageUrl = '';
+            try {
+                const canvas = document.createElement('canvas');
+                const writer = new ZXing.BrowserMultiFormatWriter();
+                writer.writeToCanvas(canvas, qrData, {
+                    width: 200,
+                    height: 200,
+                    margin: 2,
+                    background: '#ffffff',
+                    color: '#000000'
+                });
+                qrImageUrl = canvas.toDataURL('image/png');
+            } catch (error) {
+                console.error('QR generation error:', error);
+                qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(qrData)}`;
+            }
+
+            const message = registration => `
+                <div class="text-center">
+                    <div class="w-20 h-20 bg-green-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fa-solid fa-check text-4xl text-white"></i>
+                    </div>
+                    <h3 class="text-2xl font-black text-[#8bcf96] mb-2">Registration Complete!</h3>
+                    <p class="text-[#b8d9c0] mb-4">You are registered for <strong>${event.title}</strong></p>
+                    <div class="bg-white p-4 rounded-3xl inline-block mb-4">
+                        <img src="${qrImageUrl}" alt="Event QR Code" class="w-48 h-48">
+                    </div>
+                    <p class="text-sm text-[#b8d9c0]">Show this QR code at the event entrance for quick check-in.</p>
+                </div>
+            `;
+
+            // Create a modal to display the QR code
+            const modal = document.createElement('div');
+            modal.id = 'registration-qr-modal';
+            modal.className = 'fixed inset-0 flex items-center justify-center p-4 z-[100] bg-black/80';
+            modal.innerHTML = `
+                <div class="bg-[#04140d]/95 p-8 md:p-10 rounded-[2.5rem] w-full max-w-md shadow-2xl relative border border-white/10">
+                    <button onclick="closeRegistrationQRModal()" class="absolute top-6 right-8 text-[#b8d9c0] hover:text-white transition">
+                        <i class="fa-solid fa-xmark text-xl"></i>
+                    </button>
+                    ${message(false)}
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        function closeRegistrationQRModal() {
+            const modal = document.getElementById('registration-qr-modal');
+            if (modal) {
+                modal.remove();
+            }
+        }
+
+        function joinEventWaitlist(eventId) {
+            registerForEvent(eventId);
+        }
+
+        function cancelEventRegistration(eventId) {
+            const event = appData.events.find(ev => ev.id === eventId);
+            if (!event) return;
+
+            const registration = event.registrations.find(r => r.userEmail === currentUser.email);
+            if (!registration) return;
+
+            event.registrations = event.registrations.filter(r => r.userEmail !== currentUser.email);
+            const promoted = event.registrations.find(r => r.waitlisted);
+            if (promoted) {
+                promoted.waitlisted = false;
+                addNotification(`A slot opened and ${findUser(promoted.userEmail)?.name || promoted.userEmail} was moved off the waitlist for ${event.title}.`, 'ADMIN', 'info');
+                addNotification(`You are now registered for ${event.title}.`, promoted.userEmail, 'success');
+            }
+
+            saveAppData();
+            addNotification(`Your registration was canceled for ${event.title}.`, currentUser.email, 'info');
+            renderStudentEvents();
+            renderStudentHome();
+        }
+
+        function shareEvent(eventId) {
+            const event = appData.events.find(ev => ev.id === eventId);
+            if (!event) return;
+            const shareUrl = `${location.origin}${location.pathname}?event=${event.id}`;
+            if (navigator.share) {
+                navigator.share({
+                    title: `Join ${event.title}`,
+                    text: event.description,
+                    url: shareUrl
+                });
+                return;
+            }
+            window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`, '_blank');
+        }
+
+        function addNotification(message, recipient = 'ALL', type = 'info') {
+            appData.notifications.unshift({
+                id: Date.now().toString(),
+                timestamp: new Date().toISOString(),
+                message,
+                type,
+                for: recipient
+            });
+            saveAppData();
+        }
+
+        function sendAutoReminders() {
+            const now = new Date();
+            appData.events.forEach(event => {
+                if (event.reminderSent) return;
+                const eventDate = new Date(event.datetime);
+                const diffHours = (eventDate - now) / (1000 * 60 * 60);
+                if (diffHours > 0 && diffHours <= 24) {
+                    const recipients = event.registrations
+                        .filter(r => !r.waitlisted)
+                        .map(r => r.userEmail)
+                        .filter(Boolean);
+
+                    recipients.forEach(email => {
+                        addNotification(`Reminder: ${event.title} begins in less than 24 hours.`, email, 'reminder');
+                    });
+
+                    if (recipients.length) {
+                        const subject = encodeURIComponent(`Reminder: ${event.title} starts soon`);
+                        const body = encodeURIComponent(`Hello,%0A%0AThis is a reminder that ${event.title} starts on ${formatEventDate(event.datetime)} at ${event.venue}. Please make sure you arrive on time.%0A%0ABest regards,%0AColegio de Montalban EventLink`);
+                        const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(recipients.join(','))}&su=${subject}&body=${body}`;
+                        window.open(gmailUrl, '_blank');
+                    }
+
+                    event.reminderSent = true;
+                }
+            });
+            saveAppData();
+        }
+
+        function sendAutoCertificates() {
+            const now = new Date();
+            appData.events.forEach(event => {
+                if (event.certificateSent) return;
+                const eventDate = new Date(event.datetime);
+                if (eventDate > now) return;
+
+                const attended = event.registrations.filter(r => r.attended && !r.waitlisted);
+                if (!attended.length) return;
+
+                attended.forEach((reg, index) => {
+                    const user = findUser(reg.userEmail);
+                    if (!user) return;
+                    setTimeout(() => sendCertificate(event.id, user.email), index * 500);
+                });
+
+                event.certificateSent = true;
+                addNotification(`Certificates generated for attendees of ${event.title}.`, 'ADMIN', 'success');
+            });
+            saveAppData();
+        }
+
+        function formatEventDate(datetime) {
+            const date = new Date(datetime);
+            return date.toLocaleString('en-US', {
+                weekday: 'short',
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function downloadQr() {
+            const qrCanvas = document.getElementById('qr-canvas');
+            if (qrCanvas) {
+                const link = document.createElement('a');
+                link.href = qrCanvas.toDataURL('image/png');
+                link.download = `${currentUser.name}-EventLink-QR.png`;
+                link.click();
+            }
+        }
+
+        // Generate QR code using ZXing library
+        async function generateStudentQR(user) {
+            const qrContainer = document.getElementById('student-qr');
+            qrContainer.innerHTML = '';
+            
+            // Create canvas element for QR code
+            const canvas = document.createElement('canvas');
+            canvas.id = 'qr-canvas';
+            canvas.className = 'w-52 h-52 rounded-3xl';
+            qrContainer.appendChild(canvas);
+
+            try {
+                // QR code data containing user info for event registration
+                const qrData = JSON.stringify({
+                    app: 'EventLink CDM',
+                    type: 'STUDENT_PASS',
+                    id: user.id,
+                    email: user.email,
+                    name: user.name,
+                    timestamp: new Date().toISOString()
+                });
+
+                // Use ZXing to generate QR code
+                const writer = new ZXing.BrowserMultiFormatWriter();
+                writer.writeToCanvas(canvas, qrData, {
+                    width: 220,
+                    height: 220,
+                    margin: 2,
+                    background: '#ffffff',
+                    color: '#000000'
+                });
+            } catch (error) {
+                console.error('QR generation error:', error);
+                // Fallback to external API if ZXing fails
+                qrContainer.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(`EventLink:${user.email}`)}" alt="QR Code" class="w-52 h-52 rounded-3xl border border-white/10 bg-black/20 p-4">`;
+            }
+        }
+
+        // Generate QR code for event registration
+        async function generateEventRegistrationQR(event, user) {
+            const qrData = JSON.stringify({
+                app: 'EventLink CDM',
+                type: 'EVENT_PASS',
+                eventId: event.id,
+                eventTitle: event.title,
+                userId: user.id,
+                userEmail: user.email,
+                userName: user.name,
+                registeredAt: new Date().toISOString()
+            });
+
+            try {
+                const canvas = document.createElement('canvas');
+                const writer = new ZXing.BrowserMultiFormatWriter();
+                writer.writeToCanvas(canvas, qrData, {
+                    width: 200,
+                    height: 200,
+                    margin: 2,
+                    background: '#ffffff',
+                    color: '#000000'
+                });
+                return canvas.toDataURL('image/png');
+            } catch (error) {
+                console.error('Event QR generation error:', error);
+                return null;
+            }
+        }
+
+        // QR Scanner functionality for attendance check-in using html5-qrcode
+        let html5QrCode = null;
+        let selectedEventForScan = '';
+
+        async function startQRScanner() {
+            if (!selectedAttendanceEventId) {
+                alert('Please select an event first.');
+                return;
+            }
+
+            const event = appData.events.find(e => e.id === selectedAttendanceEventId);
+            if (!event) {
+                alert('Event not found.');
+                return;
+            }
+
+            // Show scanner UI
+            document.getElementById('start-scan-btn').classList.add('hidden');
+            document.getElementById('stop-scan-btn').classList.remove('hidden');
+            document.getElementById('scan-status').classList.remove('hidden');
+            document.getElementById('scan-status-text').textContent = 'Scanner starting...';
+
+            try {
+                // Initialize html5-qrcode
+                html5QrCode = new Html5Qrcode("qr-reader");
+                
+                const config = { 
+                    fps: 10,
+                    qrbox: { width: 250, height: 250 },
+                    aspectRatio: 1.0
+                };
+
+                await html5QrCode.start(
+                    { facingMode: "environment" },
+                    config,
+                    (decodedText) => {
+                        // QR code successfully scanned
+                        handleQRCheckIn(decodedText);
+                    },
+                    (errorMessage) => {
+                        // Parse error, ignore
+                    }
+                );
+
+                document.getElementById('scan-status-text').textContent = '📷 Camera active - Point at QR code to scan';
+            } catch (error) {
+                console.error('Scanner error:', error);
+                showScanResult('Camera error: ' + error.message, false);
+                stopQRScanner();
+            }
+        }
+
+        function stopQRScanner() {
+            if (html5QrCode) {
+                html5QrCode.stop().then(() => {
+                    html5QrCode.clear();
+                    html5QrCode = null;
+                }).catch(err => {
+                    console.error('Error stopping scanner:', err);
+                    html5QrCode = null;
+                });
+            }
+
+            // Reset UI
+            document.getElementById('start-scan-btn').classList.remove('hidden');
+            document.getElementById('stop-scan-btn').classList.add('hidden');
+            document.getElementById('scan-status').classList.add('hidden');
+        }
+
+        function handleQRCheckIn(qrData) {
+            try {
+                let data;
+                
+                // Try to parse as JSON first
+                try {
+                    data = JSON.parse(qrData);
+                } catch {
+                    // If not JSON, treat as simple string (backward compatibility)
+                    data = { app: 'EventLink CDM', email: qrData, type: 'SIMPLE' };
+                }
+                
+                // Validate QR code is from EventLink CDM
+                if (data.app !== 'EventLink CDM' && data.type !== 'SIMPLE') {
+                    showScanResult('Invalid QR code - not from EventLink CDM', false);
+                    return;
+                }
+
+                const event = appData.events.find(e => e.id === selectedAttendanceEventId);
+                if (!event) {
+                    showScanResult('Event not found', false);
+                    return;
+                }
+
+                let userEmail = '';
+                let userName = '';
+
+                // Check if QR matches current event (EVENT_PASS)
+                if (data.type === 'EVENT_PASS' && data.eventId === event.id) {
+                    userEmail = data.userEmail;
+                    userName = data.userName;
+                } 
+                // For student pass QR or simple email
+                else if (data.type === 'STUDENT_PASS' || data.type === 'SIMPLE') {
+                    userEmail = data.email || qrData;
+                    const user = findUser(userEmail);
+                    userName = user ? user.name : userEmail;
+                }
+                // Generic QR with email
+                else if (data.userEmail) {
+                    userEmail = data.userEmail;
+                    userName = data.userName || data.name || userEmail;
+                } else {
+                    showScanResult('QR code does not match this event', false);
+                    return;
+                }
+
+                // Find and mark attendance
+                const registration = event.registrations.find(r => r.userEmail.toLowerCase() === userEmail.toLowerCase());
+                if (registration) {
+                    if (registration.attended) {
+                        showScanResult(`⚠️ ${userName} already checked in!`, false);
+                    } else {
+                        registration.attended = true;
+                        registration.attendedAt = new Date().toISOString();
+                        saveAppData();
+                        showScanResult(`✅ ${userName} checked in successfully for "${event.title}"!`, true);
+                        renderAttendanceList(selectedAttendanceEventId);
+                    }
+                } else {
+                    showScanResult(`❌ ${userName} is not registered for "${event.title}"`, false);
+                }
+            } catch (error) {
+                console.error('QR parse error:', error);
+                showScanResult('Invalid QR code format', false);
+            }
+        }
+
+        function showScanResult(message, success) {
+            const resultDiv = document.getElementById('scan-result');
+            const resultContent = document.getElementById('scan-result-content');
+            const resultText = document.getElementById('scan-result-text');
+            
+            resultDiv.classList.remove('hidden');
+            resultText.textContent = message;
+            
+            if (success) {
+                resultContent.className = 'p-4 rounded-2xl bg-green-600/20 border border-green-500/50';
+                resultContent.innerHTML = `<p class="text-green-400 text-center font-semibold text-lg"><i class="fa-solid fa-circle-check mr-2"></i>${message}</p>`;
+            } else {
+                resultContent.className = 'p-4 rounded-2xl bg-red-600/20 border border-red-500/50';
+                resultContent.innerHTML = `<p class="text-red-400 text-center font-semibold text-lg"><i class="fa-solid fa-circle-xmark mr-2"></i>${message}</p>`;
+            }
+            
+            // Auto-hide after 5 seconds
+            setTimeout(() => {
+                resultDiv.classList.add('hidden');
+            }, 5000);
+        }
+
+        function renderAttendanceList(eventId) {
+            const tbody = document.getElementById('attendance-list-body');
+            if (!tbody) return;
+
+            const event = appData.events.find(e => e.id === eventId);
+            if (!event) {
+                tbody.innerHTML = '<tr><td colspan="3" class="p-4 text-[#b8d9c0]">Select an event to view attendance details.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = event.registrations.map(reg => {
+                const user = findUser(reg.userEmail);
+                const userName = user ? user.name : reg.userEmail;
+                return `
+                    <tr class="border-b border-white/10">
+                        <td class="p-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full bg-[#1E563A] flex items-center justify-center text-white font-bold">
+                                    ${userName.charAt(0).toUpperCase()}
+                                </div>
+                                <div>
+                                    <p class="font-semibold">${userName}</p>
+                                    <p class="text-sm text-[#b8d9c0]">${reg.userEmail}</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="p-4">
+                            ${reg.attended 
+                                ? '<span class="px-3 py-1 bg-green-600/30 text-green-400 rounded-full text-sm">Checked In</span>'
+                                : reg.waitlisted
+                                    ? '<span class="px-3 py-1 bg-yellow-600/30 text-yellow-400 rounded-full text-sm">Waitlisted</span>'
+                                    : '<span class="px-3 py-1 bg-blue-600/30 text-blue-400 rounded-full text-sm">Registered</span>'
+                            }
+                        </td>
+                        <td class="p-4 text-center">
+                            <input type="checkbox" ${reg.attended ? 'checked' : ''} 
+                                onchange="toggleAttendance('${event.id}', '${reg.userEmail}')"
+                                class="w-6 h-6 accent-ring rounded-lg cursor-pointer">
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function toggleAttendance(eventId, userEmail) {
+            const event = appData.events.find(e => e.id === eventId);
+            if (!event) return;
+            
+            const registration = event.registrations.find(r => r.userEmail === userEmail);
+            if (registration) {
+                registration.attended = !registration.attended;
+                registration.attendedAt = registration.attended ? new Date().toISOString() : null;
+                saveAppData();
+            }
+        }
+
+        function generateCertificate(event, user) {
+            const title = `Certificate of Attendance`;
+            const content = `
+${title}
+
+This is to certify that ${user.name}
+has attended the event "${event.title}"
+held on ${formatEventDate(event.datetime)}
+at ${event.venue}.
+
+Colegio de Montalban EventLink
+`;
+            const pdfText = `%PDF-1.3
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792]
+/Resources << /Font << /F1 4 0 R >> >>
+/Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Length ${content.length + 130} >>
+stream
+BT
+/F1 18 Tf
+70 720 Td (${title}) Tj
+/F1 12 Tf
+70 680 Td (This certificate confirms attendance for:) Tj
+70 660 Td (${user.name}) Tj
+70 640 Td (Event: ${event.title}) Tj
+70 620 Td (Date: ${formatEventDate(event.datetime)}) Tj
+70 600 Td (Venue: ${event.venue}) Tj
+70 560 Td (Colegio de Montalban EventLink) Tj
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000010 00000 n 
+0000000060 00000 n 
+0000000113 00000 n 
+0000000232 00000 n 
+0000000328 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+${content.length + 430}
+%%EOF`;
+            return pdfText;
+        }
+
+        function downloadCertificate(eventId) {
+            const event = appData.events.find(ev => ev.id === eventId);
+            if (!event) return;
+            const pdfString = generateCertificate(event, currentUser);
+            const blob = new Blob([pdfString], { type: 'application/pdf' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `${event.title}-Certificate.pdf`;
+            link.click();
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('collapsed');
+        }
+    </script>
+</body>
+</html>
